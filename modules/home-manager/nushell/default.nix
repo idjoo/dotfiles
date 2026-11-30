@@ -16,6 +16,7 @@ in
 
     programs.nushell = {
       enable = cfg.enable;
+      loadSessionVariables = true;
 
       settings = {
       };

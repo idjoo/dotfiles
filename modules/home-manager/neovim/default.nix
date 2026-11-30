@@ -28,6 +28,9 @@ in
       enableMan = true;
 
       nixpkgs.useGlobalPackages = true;
+      # nixvim main tracks nixos-unstable, whose release number moves ahead
+      # of nixvim's own until nixvim catches up.
+      version.enableNixpkgsReleaseCheck = false;
 
       clipboard = {
         register = "unnamedplus";

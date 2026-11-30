@@ -7,6 +7,10 @@
 {
   nixpkgs.config.allowUnfree = true;
 
+  # home-manager master tracks nixos-unstable, whose release number moves
+  # ahead of home-manager's own until home-manager catches up.
+  home.enableNixpkgsReleaseCheck = false;
+
   # List your module files here
   imports = [
     ./agent-browser
