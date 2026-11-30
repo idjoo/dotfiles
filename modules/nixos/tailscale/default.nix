@@ -17,7 +17,9 @@ in
     services.tailscale = {
       enable = true;
       useRoutingFeatures = if isDragon then "server" else "client";
-      extraSetFlags = if isDragon then [ "--advertise-exit-node" ] else [ "--exit-node=dragon" ];
+      extraSetFlags =
+        [ "--accept-routes" ]
+        ++ (if isDragon then [ "--advertise-exit-node" ] else [ "--exit-node=dragon" ]);
     };
   };
 }
