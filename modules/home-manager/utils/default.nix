@@ -60,6 +60,7 @@ in
 
         # cloud/devops
         oci-cli
+        cf
         docker-buildx
 
         wakatime-cli
