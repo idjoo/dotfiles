@@ -33,6 +33,9 @@ let
     "whatsapp-vian"
     "artex"
     "cliproxyapi"
+    "media"
+    "homepage"
+    "tracearr"
   ];
 
   # source checkouts that stacks build from (compose build.context by absolute path)
@@ -88,6 +91,29 @@ in
     "d ${stacksDir}/cliproxyapi 0755 ${user} users -"
     "d ${stacksDir}/cliproxyapi/proxy 0700 ${user} users -"
     "d ${stacksDir}/cliproxyapi/hub 0755 ${user} users -"
+    # media (*arrs, Jellyfin, Decypharr, Seerr) runs as idjo (LSIO PUID/PGID or user: 1000:100).
+    # mnt/ is Decypharr's rclone mount of Real-Debrid; library/ holds symlinks into it.
+    "d ${stacksDir}/media 0755 ${user} users -"
+    "d ${stacksDir}/media/config 0755 ${user} users -"
+    # apps that run as user: 1000:100 can't create their own dir (LSIO/Decypharr chown theirs)
+    "d ${stacksDir}/media/config/seerr 0755 ${user} users -"
+    "d ${stacksDir}/media/config/recyclarr 0755 ${user} users -"
+    "d ${stacksDir}/media/mnt 0755 ${user} users -"
+    # Decypharr's "download folder": symlinks the *arrs import (rename) into library/
+    "d ${stacksDir}/media/downloads 0755 ${user} users -"
+    "d ${stacksDir}/media/downloads/sonarr 0755 ${user} users -"
+    "d ${stacksDir}/media/downloads/radarr 0755 ${user} users -"
+    "d ${stacksDir}/media/library 0755 ${user} users -"
+    "d ${stacksDir}/media/library/movies 0755 ${user} users -"
+    "d ${stacksDir}/media/library/tv 0755 ${user} users -"
+    "d ${stacksDir}/media/library/anime 0755 ${user} users -"
+    "d ${stacksDir}/media/library/kdrama 0755 ${user} users -"
+    "d ${stacksDir}/media/library/cdrama 0755 ${user} users -"
+    # music is real files (Lidarr + qBittorrent over Mullvad), not debrid symlinks
+    "d ${stacksDir}/media/library/music 0755 ${user} users -"
+    "d ${stacksDir}/media/downloads/torrents 0755 ${user} users -"
+    # Tailscale state of qBittorrent's VPN node (dragon-torrent); kept out of config/ (Drive backup)
+    "d ${stacksDir}/media/vpn 0700 ${user} users -"
   ];
 
   systemd.services.docker-komodo-periphery.restartTriggers = map (
@@ -152,8 +178,8 @@ in
         volumes = [
           "komodo-keys:/config/keys"
           "${root}/backups:/backups"
-          # Resource Sync reads komodo/resources.toml from the checkout
-          "${repoDir}/komodo:/syncs/stacks:ro"
+          # Resource Sync reads komodo/resources.toml as committed (.deploy worktree = main)
+          "${repoDir}/.deploy/komodo:/syncs/stacks:ro"
         ];
       };
 

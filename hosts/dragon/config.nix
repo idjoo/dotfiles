@@ -14,6 +14,7 @@
     outputs.nixosModules
     ./disko.nix
     ./komodo.nix
+    ./media-backup.nix
     (modulesPath + "/profiles/qemu-guest.nix")
   ];
 
