@@ -10,8 +10,8 @@ let
   isDragon = config.networking.hostName == "dragon";
 
   # dragon's primary NIC sits behind OCI's NAT gateway, so peers behind home NAT could only
-  # reach it via a DERP relay (too slow for video). A second VNIC (vnic-tailscale, subnet
-  # subnet-tailscale 10.0.1.0/24 → igw-main, public IP 158.178.232.71, OCI list sl-tailscale
+  # reach it via a DERP relay (too slow for video). A second VNIC (vnic-public, subnet
+  # subnet-public 10.0.1.0/24, rt-public → igw-main, public IP 158.178.232.71, OCI list sl-tailscale
   # allows only UDP 41641) carries tailscaled's own traffic. Everything else keeps the NAT gateway.
   # Tailscale marks its underlay sockets 0x80000, so one policy rule routes just those.
   publicNic = {
