@@ -368,9 +368,6 @@ Three overlay types are available:
 ## Documentation
 
 - **[CLAUDE.md](./CLAUDE.md)** - Instructions for Claude Code agents
-- **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)** - Detailed architecture documentation
-- **[docs/MODULES.md](./docs/MODULES.md)** - Complete module reference
-- **[docs/USER-GUIDE.md](./docs/USER-GUIDE.md)** - Common operations guide
 
 ### Man Pages
 
