@@ -23,8 +23,9 @@ buildGoModule {
     runHook preInstall
 
     mkdir -p $out/libexec/antigravity-acp $out/bin
-    install -Dm755 "$GOPATH/bin/antigravity-acp" $out/libexec/antigravity-acp/agy_acp_server.par
-    ln $out/libexec/antigravity-acp/agy_acp_server.par $out/libexec/antigravity-acp/localharness_external
+    install -Dm755 "$GOPATH/bin/antigravity-acp" $out/libexec/antigravity-acp/agy
+    ln $out/libexec/antigravity-acp/agy $out/libexec/antigravity-acp/agy_acp_server.par
+    ln $out/libexec/antigravity-acp/agy $out/libexec/antigravity-acp/localharness_external
     ln -s ../libexec/antigravity-acp/agy_acp_server.par $out/bin/agy_acp_server.par
 
     runHook postInstall

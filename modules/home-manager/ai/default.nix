@@ -111,18 +111,22 @@ in
       ccpj = "CLAUDE_CONFIG_DIR=$HOME/.claude-pj claude";
     };
 
-    home.file = builtins.listToAttrs (
-      map
-        (name: {
-          name = ".claude-pj/${name}";
-          value.source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.claude/${name}";
-        })
-        [
-          "CLAUDE.md"
-          "plugins"
-          "skills"
-        ]
-    );
+    home.file =
+      builtins.listToAttrs (
+        map
+          (name: {
+            name = ".claude-pj/${name}";
+            value.source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.claude/${name}";
+          })
+          [
+            "CLAUDE.md"
+            "plugins"
+            "skills"
+          ]
+      )
+      // {
+        ".local/lib/antigravity-acp/agy".source = "${pkgs.antigravity-acp}/libexec/antigravity-acp/agy";
+      };
 
     # Claude writes settings atomically next to the symlink target. A direct
     # link avoids making it create temporary files in the read-only Nix store.

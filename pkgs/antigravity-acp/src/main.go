@@ -22,11 +22,15 @@ var defaultAgyBin = "agy"
 type pendingReq struct {
 	method    string
 	sessionID string
+	cwd       string
 }
 
 type bridge struct {
-	sourceTokenPath string
+	nativeACP       bool
+	userHome        string
 	geminiHome      string
+	defaultCwd      string
+	sourceTokenPath string
 	acpDir          string
 	activeTokenPath string
 	loggedOutMarker string
@@ -36,10 +40,19 @@ type bridge struct {
 
 	stateMu                sync.Mutex
 	requestedModeBySession map[string]string
+	cwdBySession           map[string]string
 	pendingRequests        map[string]pendingReq
 }
 
 func newBridge(userHome, geminiHome string, stdout io.Writer) *bridge {
+	return newBridgeWithMode(userHome, geminiHome, "", false, stdout)
+}
+
+func newNativeBridge(userHome, geminiHome, defaultCwd string, stdout io.Writer) *bridge {
+	return newBridgeWithMode(userHome, geminiHome, defaultCwd, true, stdout)
+}
+
+func newBridgeWithMode(userHome, geminiHome, defaultCwd string, nativeACP bool, stdout io.Writer) *bridge {
 	sourceTokenPath := filepath.Join(userHome, ".gemini", "antigravity-cli", "antigravity-oauth-token")
 	var acpDir, loggedOutMarker string
 	activeTokenPath := sourceTokenPath
@@ -50,15 +63,55 @@ func newBridge(userHome, geminiHome string, stdout io.Writer) *bridge {
 		loggedOutMarker = filepath.Join(acpDir, ".t3-logged-out")
 	}
 	return &bridge{
-		sourceTokenPath:        sourceTokenPath,
+		nativeACP:              nativeACP,
+		userHome:               userHome,
 		geminiHome:             geminiHome,
+		defaultCwd:             defaultCwd,
+		sourceTokenPath:        sourceTokenPath,
 		acpDir:                 acpDir,
 		activeTokenPath:        activeTokenPath,
 		loggedOutMarker:        loggedOutMarker,
 		stdout:                 stdout,
 		requestedModeBySession: make(map[string]string),
+		cwdBySession:           make(map[string]string),
 		pendingRequests:        make(map[string]pendingReq),
 	}
+}
+
+func isCliShimName(base string) bool {
+	return strings.EqualFold(base, "agy") || strings.EqualFold(base, "antigravity")
+}
+
+func shouldExecDirectly(argv0 string, args []string) bool {
+	base := filepath.Base(argv0)
+	if base == "localharness_external" {
+		return true
+	}
+	if !isCliShimName(base) {
+		return false
+	}
+	if len(args) == 0 || args[0] != "acp" {
+		return true
+	}
+	for _, arg := range args[1:] {
+		switch arg {
+		case "--login", "-h", "--help", "--version":
+			return true
+		}
+	}
+	return false
+}
+
+func extractGeminiDirArg(args []string) string {
+	for i := 0; i < len(args); i++ {
+		if args[i] == "--gemini-dir" && i+1 < len(args) {
+			return args[i+1]
+		}
+		if after, ok := strings.CutPrefix(args[i], "--gemini-dir="); ok {
+			return after
+		}
+	}
+	return ""
 }
 
 func stripLegacyArgs(args []string) []string {
@@ -150,6 +203,16 @@ func (b *bridge) writeStdoutLine(line []byte) error {
 	return err
 }
 
+func encodeJSONLine(v any) ([]byte, error) {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return nil, err
+	}
+	return bytes.TrimSuffix(buf.Bytes(), []byte("\n")), nil
+}
+
 func decodeJSONMap(line []byte) (map[string]any, bool) {
 	dec := json.NewDecoder(bytes.NewReader(line))
 	dec.UseNumber()
@@ -173,6 +236,18 @@ func idKey(id any) (string, bool) {
 
 func isBrowserOAuthMethod(methodID string) bool {
 	return methodID == "" || methodID == "oauth-personal" || methodID == "oauth-business"
+}
+
+func (b *bridge) sessionCwd(sessionID string) string {
+	if sessionID != "" {
+		b.stateMu.Lock()
+		cwd := b.cwdBySession[sessionID]
+		b.stateMu.Unlock()
+		if cwd != "" {
+			return cwd
+		}
+	}
+	return b.defaultCwd
 }
 
 func (b *bridge) resolveT3Mode(agyMode, sessionID string) string {
@@ -294,9 +369,55 @@ func (b *bridge) handleClientLine(line []byte, childStdin io.Writer) error {
 	key, hasID := idKey(msg["id"])
 	params, _ := msg["params"].(map[string]any)
 
-	// T3 Code sends authenticate eagerly before every session/new. For browser
-	// OAuth modes in agy 1.5.x, authenticate unconditionally starts a fresh
-	// interactive browser flow even when a valid OAuth token already exists.
+	var sid, reqCwd string
+	if params != nil {
+		sid, _ = params["sessionId"].(string)
+		reqCwd, _ = params["cwd"].(string)
+	}
+
+	switch method {
+	case "session/resume", "session/load":
+		if sid != "" && reqCwd != "" {
+			b.stateMu.Lock()
+			b.cwdBySession[sid] = reqCwd
+			b.stateMu.Unlock()
+		}
+	case "session/close":
+		if sid != "" {
+			b.stateMu.Lock()
+			delete(b.cwdBySession, sid)
+			delete(b.requestedModeBySession, sid)
+			b.stateMu.Unlock()
+		}
+	}
+
+	if b.nativeACP {
+		if method == "session/new" && hasID {
+			b.stateMu.Lock()
+			b.pendingRequests[key] = pendingReq{method: method, cwd: reqCwd}
+			b.stateMu.Unlock()
+		}
+		mutated := false
+		if method == "session/prompt" && params != nil {
+			if promptBlocks, ok := params["prompt"].([]any); ok {
+				if expandPromptSkills(promptBlocks, b.sessionCwd(sid), b.geminiHome, b.userHome) {
+					mutated = true
+				}
+			}
+		}
+		if !mutated {
+			_, err := childStdin.Write(append(line, '\n'))
+			return err
+		}
+		encoded, err := encodeJSONLine(msg)
+		if err != nil {
+			return err
+		}
+		_, err = childStdin.Write(append(encoded, '\n'))
+		return err
+	}
+
+	// Legacy agy_acp_server.par bridge behavior for older T3 Code releases.
 	if method == "authenticate" && hasID {
 		methodID, _ := params["methodId"].(string)
 		if isBrowserOAuthMethod(methodID) {
@@ -330,13 +451,14 @@ func (b *bridge) handleClientLine(line []byte, childStdin io.Writer) error {
 		return err
 	}
 
-	var sid string
-	if params != nil {
-		sid, _ = params["sessionId"].(string)
-	}
-
 	mutated := false
-	if method == "session/set_mode" && params != nil {
+	if method == "session/prompt" && params != nil {
+		if promptBlocks, ok := params["prompt"].([]any); ok {
+			if expandPromptSkills(promptBlocks, b.sessionCwd(sid), b.geminiHome, b.userHome) {
+				mutated = true
+			}
+		}
+	} else if method == "session/set_mode" && params != nil {
 		if modeID, ok := params["modeId"].(string); ok {
 			if sid != "" {
 				b.stateMu.Lock()
@@ -366,7 +488,7 @@ func (b *bridge) handleClientLine(line []byte, childStdin io.Writer) error {
 
 	if hasID && method != "" {
 		b.stateMu.Lock()
-		b.pendingRequests[key] = pendingReq{method: method, sessionID: sid}
+		b.pendingRequests[key] = pendingReq{method: method, sessionID: sid, cwd: reqCwd}
 		b.stateMu.Unlock()
 	}
 
@@ -374,7 +496,7 @@ func (b *bridge) handleClientLine(line []byte, childStdin io.Writer) error {
 		_, err := childStdin.Write(append(line, '\n'))
 		return err
 	}
-	encoded, err := json.Marshal(msg)
+	encoded, err := encodeJSONLine(msg)
 	if err != nil {
 		return err
 	}
@@ -389,6 +511,25 @@ func (b *bridge) handleAgentLine(line []byte) error {
 	}
 	msg, ok := decodeJSONMap(trimmed)
 	if !ok {
+		return b.writeStdoutLine(line)
+	}
+
+	if b.nativeACP {
+		if key, hasID := idKey(msg["id"]); hasID {
+			b.stateMu.Lock()
+			reqInfo, tracked := b.pendingRequests[key]
+			if tracked {
+				delete(b.pendingRequests, key)
+			}
+			if tracked && reqInfo.method == "session/new" && reqInfo.cwd != "" {
+				if result, ok := msg["result"].(map[string]any); ok {
+					if sid, _ := result["sessionId"].(string); sid != "" {
+						b.cwdBySession[sid] = reqInfo.cwd
+					}
+				}
+			}
+			b.stateMu.Unlock()
+		}
 		return b.writeStdoutLine(line)
 	}
 
@@ -415,6 +556,11 @@ func (b *bridge) handleAgentLine(line []byte) error {
 			sid, _ := result["sessionId"].(string)
 			if sid == "" {
 				sid = reqInfo.sessionID
+			}
+			if reqInfo.method == "session/new" && sid != "" && reqInfo.cwd != "" {
+				b.stateMu.Lock()
+				b.cwdBySession[sid] = reqInfo.cwd
+				b.stateMu.Unlock()
 			}
 			if modes, exists := result["modes"]; exists && modes != nil {
 				result["modes"] = b.rewriteModesObject(modes, sid)
@@ -448,7 +594,7 @@ func (b *bridge) handleAgentLine(line []byte) error {
 	if !mutated {
 		return b.writeStdoutLine(line)
 	}
-	encoded, err := json.Marshal(msg)
+	encoded, err := encodeJSONLine(msg)
 	if err != nil {
 		return err
 	}
@@ -475,30 +621,44 @@ func readLines(r io.Reader, onLine func([]byte) error) error {
 	}
 }
 
-func runBridge(agyBin string, rawArgs []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	passthrough := stripLegacyArgs(rawArgs)
+func runBridge(agyBin string, rawArgs []string, nativeACP bool, stdin io.Reader, stdout, stderr io.Writer) int {
 	userHome := os.Getenv("HOME")
 	if userHome == "" {
 		userHome, _ = os.UserHomeDir()
 	}
-	geminiHome := os.Getenv("GEMINI_HOME")
+	defaultCwd, _ := os.Getwd()
 
-	b := newBridge(userHome, geminiHome, stdout)
-	b.syncCliTokenIfAvailable()
-
+	var b *bridge
 	var agyArgs []string
-	if b.geminiHome != "" {
-		agyArgs = append([]string{
-			"acp",
-			"--gemini-dir", b.geminiHome,
-			"--app-data-dir", "antigravity-acp",
-		}, passthrough...)
+	var childEnv []string
+
+	if nativeACP {
+		geminiHome := extractGeminiDirArg(rawArgs)
+		if geminiHome == "" {
+			geminiHome = os.Getenv("GEMINI_HOME")
+		}
+		b = newNativeBridge(userHome, geminiHome, defaultCwd, stdout)
+		agyArgs = rawArgs
+		childEnv = os.Environ()
 	} else {
-		agyArgs = append([]string{"acp"}, passthrough...)
+		passthrough := stripLegacyArgs(rawArgs)
+		geminiHome := os.Getenv("GEMINI_HOME")
+		b = newBridgeWithMode(userHome, geminiHome, defaultCwd, false, stdout)
+		b.syncCliTokenIfAvailable()
+		if b.geminiHome != "" {
+			agyArgs = append([]string{
+				"acp",
+				"--gemini-dir", b.geminiHome,
+				"--app-data-dir", "antigravity-acp",
+			}, passthrough...)
+		} else {
+			agyArgs = append([]string{"acp"}, passthrough...)
+		}
+		childEnv = buildChildEnv(os.Environ())
 	}
 
 	cmd := exec.Command(agyBin, agyArgs...)
-	cmd.Env = buildChildEnv(os.Environ())
+	cmd.Env = childEnv
 	cmd.Stderr = stderr
 
 	childStdin, err := cmd.StdinPipe()
@@ -560,12 +720,13 @@ func runBridge(agyBin string, rawArgs []string, stdin io.Reader, stdout, stderr 
 }
 
 func main() {
-	if filepath.Base(os.Args[0]) == "localharness_external" {
+	if shouldExecDirectly(os.Args[0], os.Args[1:]) {
 		argv := append([]string{defaultAgyBin}, os.Args[1:]...)
 		if err := syscall.Exec(defaultAgyBin, argv, os.Environ()); err != nil {
-			_, _ = fmt.Fprintf(os.Stderr, "localharness_external: exec %s: %v\n", defaultAgyBin, err)
+			_, _ = fmt.Fprintf(os.Stderr, "%s: exec %s: %v\n", filepath.Base(os.Args[0]), defaultAgyBin, err)
 			os.Exit(1)
 		}
 	}
-	os.Exit(runBridge(defaultAgyBin, os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+	nativeACP := isCliShimName(filepath.Base(os.Args[0]))
+	os.Exit(runBridge(defaultAgyBin, os.Args[1:], nativeACP, os.Stdin, os.Stdout, os.Stderr))
 }
