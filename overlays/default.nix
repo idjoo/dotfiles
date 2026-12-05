@@ -11,9 +11,6 @@
     # example = prev.example.overrideAttrs (oldAttrs: rec {
     # ...
     # });
-    mcp-hub = inputs.mcp-hub.packages.${prev.stdenv.hostPlatform.system}.default;
-    mcphub-nvim = inputs.mcphub-nvim.packages.${prev.stdenv.hostPlatform.system}.default;
-    serena = inputs.serena.packages.${prev.stdenv.hostPlatform.system}.default;
     # Link with lld: GNU ld rejects the debug/eh_frame sections of zig's
     # compiler_rt.o bundled in libghostty-vt ("overlapping FDEs").
     herdr = inputs.herdr.packages.${prev.stdenv.hostPlatform.system}.default.overrideAttrs (old: {

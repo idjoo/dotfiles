@@ -1,7 +1,6 @@
 {
   imports = [
     ./autopairs.nix
-    ./avante.nix
     ./barbar.nix
     ./cmp.nix
     ./colorizer.nix
@@ -12,11 +11,9 @@
     ./gitsigns.nix
     ./img-clip.nix
     ./indent-blankline.nix
-    ./kubectl.nix
     ./lsp.nix
     ./lspsaga.nix
     ./lz-n.nix
-    ./mcphub.nix
     ./neogit.nix
     ./neoscroll.nix
     ./oil.nix

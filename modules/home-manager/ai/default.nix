@@ -58,7 +58,7 @@ in
   ];
 
   options.modules.ai = {
-    enable = mkEnableOption "AI CLIs (claude-code, codex, dsh, t3code, antigravity-cli, antigravity-acp, opencode, skills, qmd)";
+    enable = mkEnableOption "AI CLIs (claude-code, codex, dsh, t3code, antigravity-cli, antigravity-acp, skills, qmd)";
   };
 
   config = mkIf cfg.enable {
@@ -69,7 +69,6 @@ in
       t3code
       pkgs.llm-agents.antigravity-cli
       pkgs.antigravity-acp
-      pkgs.llm-agents.opencode
       pkgs.llm-agents.skills
       pkgs.llm-agents.qmd
       pkgs.jira-jr
@@ -106,7 +105,6 @@ in
 
     home.shellAliases = {
       co = "codex";
-      cci = "CLAUDE_CONFIG_DIR=$HOME/.claude-idjo claude";
       ccp = "CLAUDE_CONFIG_DIR=$HOME/.claude-paulsjob claude";
       ccpj = "CLAUDE_CONFIG_DIR=$HOME/.claude-pj claude";
     };

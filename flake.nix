@@ -13,11 +13,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    nix-darwin = {
-      url = "github:nix-darwin/nix-darwin/master";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     stylix = {
       url = "github:danth/stylix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -38,23 +33,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    mcp-hub = {
-      url = "github:ravitemer/mcp-hub";
-    };
-
-    mcphub-nvim = {
-      url = "github:ravitemer/mcphub.nvim";
-    };
-
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    zen-browser = {
-      url = "github:0xc000022070/zen-browser-flake/beta";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.home-manager.follows = "home-manager";
     };
 
     llm-agents = {
@@ -63,11 +44,6 @@
 
     codex-desktop-linux = {
       url = "github:ilysenko/codex-desktop-linux";
-    };
-
-    serena = {
-      url = "github:oraios/serena";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     rust-overlay = {
@@ -96,7 +72,6 @@
     {
       self,
       nixpkgs,
-      nix-darwin,
       systems,
       ...
     }@inputs:
@@ -135,7 +110,6 @@
 
       nixosModules = import ./modules/nixos;
       homeModules.imports = [ ./modules/home-manager ];
-      darwinModules = import ./modules/darwin;
 
       nixosConfigurations = {
         dragon = nixpkgs.lib.nixosSystem {

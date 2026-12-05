@@ -60,20 +60,6 @@ in
             loadingText = "Removing worktree...";
             output = "log";
           }
-          {
-            key = "C";
-            context = "files";
-            description = "AI-powered commit with AI";
-            prompts = [
-              {
-                type = "confirm";
-                title = "AI Commit";
-                body = "Generate commit message with AI?";
-              }
-            ];
-            command = ''opencode run --model google-vertex/gemini-3-flash-preview commit'';
-            loadingText = "Generating commit with AI...";
-          }
         ];
       };
     };

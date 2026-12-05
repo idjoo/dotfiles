@@ -14,7 +14,6 @@ in
     cli.enable = mkEnableOption "CLI utilities";
     nix.enable = mkEnableOption "Nix tooling utilities";
     gui.enable = mkEnableOption "GUI utilities";
-    custom.enable = mkEnableOption "Custom packages";
   };
 
   config = mkIf cfg.enable {
@@ -54,37 +53,19 @@ in
         # git
         gh
 
-        # kubernetes
-        kubectl
-        skaffold
-
         # cloud/devops
         oci-cli
         cf
         docker-buildx
 
         wakatime-cli
-
-        teams-cli
       ]
       ++ optionals cfg.gui.enable [
-        # database
-        dbeaver-bin
-
-        postman
-
         microsoft-edge
         google-chrome
-        telegram-desktop
         upscayl
         zapzap
-        clips
         pear-desktop
-        teams-token
-      ]
-      ++ optionals cfg.custom.enable [
-        # custom packages
-        httpgenerator
       ];
   };
 }

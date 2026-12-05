@@ -65,13 +65,10 @@
     polybar.enable = true;
 
     # terminal
-    urxvt.enable = true;
-    wezterm.enable = false;
     ghostty.enable = true;
 
     # shell
     zsh.enable = true;
-    nushell.enable = true;
 
     # editor
     neovim.enable = true;
@@ -84,7 +81,6 @@
 
     # browser
     firefox.enable = true;
-    zen-browser.enable = false;
 
     # cli
     btop.enable = true;
@@ -101,15 +97,11 @@
     ssh.enable = true;
     tmux.enable = true;
     herdr.enable = true;
-    cava.enable = true;
     fzf.enable = true;
     direnv.enable = true;
     zoxide.enable = true;
     atuin.enable = true;
     sops.enable = true;
-
-    # prog lang
-    go.enable = true;
 
     ai = {
       enable = true;

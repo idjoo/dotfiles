@@ -117,7 +117,11 @@
   # firewall (OCI has its own firewall, but keep this for defense in depth)
   networking.firewall = {
     enable = true;
-    allowedTCPPorts = [ 22 80 443 ];
+    allowedTCPPorts = [
+      22
+      80
+      443
+    ];
   };
 
   # time zone
@@ -186,11 +190,6 @@
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOWyabW5NL2Ul6e1/FIn/nbx+Dl1GlpBOtNDRhba6YLd vian@idjo.cc"
   ];
 
-  # packages
-  environment.systemPackages = with pkgs; [
-    nurl
-  ];
-
   programs = {
     zsh.enable = true;
   };
@@ -203,7 +202,6 @@
       enable = true;
       gui.enable = false;
     };
-    xremap.enable = true;
   };
 
   system.stateVersion = "23.11";
