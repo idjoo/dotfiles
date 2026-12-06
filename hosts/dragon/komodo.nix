@@ -36,6 +36,7 @@ let
     "media"
     "homepage"
     "tracearr"
+    "lile-waha"
   ];
 
   # source checkouts that stacks build from (compose build.context by absolute path)
