@@ -12,6 +12,6 @@
     ./stylix
     ./tailscale
     ./utils
-    ./xremap
+    ./keyd
   ];
 }

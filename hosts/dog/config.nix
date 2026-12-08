@@ -288,7 +288,7 @@
     ssh.enable = true;
     stylix.enable = true;
     tailscale.enable = true;
-    xremap.enable = true;
+    keyd.enable = true;
     utils = {
       enable = true;
       gui.enable = true;
