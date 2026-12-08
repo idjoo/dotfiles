@@ -39,8 +39,6 @@ in
       };
     }
     (mkIf isDragon {
-      services.tailscale.openFirewall = true;
-
       systemd.services.tailscale-public-nic = with publicNic; {
         description = "Route tailscaled traffic out of the public-IP VNIC";
         wantedBy = [ "multi-user.target" ];

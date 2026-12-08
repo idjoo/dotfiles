@@ -114,15 +114,11 @@
     docker.enable = true;
   };
 
-  # firewall (OCI has its own firewall, but keep this for defense in depth)
-  networking.firewall = {
-    enable = true;
-    allowedTCPPorts = [
-      22
-      80
-      443
-    ];
-  };
+  # No host firewall: OCI's security lists and NSGs filter everything reaching the VNICs
+  # (infra repo: clouds/oci). Tailnet traffic never passes them and was never filtered here
+  # either (tailscaled accepts all of tailscale0 ahead of the host firewall), so the Tailscale
+  # policy file decides what tailnet peers can reach.
+  networking.firewall.enable = false;
 
   # time zone
   time.timeZone = "Asia/Jakarta";

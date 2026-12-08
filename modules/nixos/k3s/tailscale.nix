@@ -19,6 +19,7 @@
 #     on tag:k8s-operator, for the API server proxy
 #   - nodeAttrs `{"target": ["tag:k8s"], "attr": ["funnel"]}` so operator proxies can use Funnel
 {
+  pkgs,
   lib,
   config,
   rootPath,
@@ -93,20 +94,29 @@ in
     # pods' replies tailscaled's fwmark (0x80000), which ../tailscale routes via that VNIC.
     # The tag is a separate connmark bit: ../tailscale restores 0x80000 connmarks onto every
     # packet, which would also send the inbound half back out the VNIC instead of to the pod.
-    networking.firewall.extraCommands = ''
-      iptables -t mangle -N ts-ingress-endpoints 2>/dev/null || true
-      iptables -t mangle -F ts-ingress-endpoints
-      iptables -t mangle -A ts-ingress-endpoints -i ${publicDev} -p udp -m multiport --dports ${ingressPorts} \
-        -j CONNMARK --set-xmark ${connmark}/${connmark}
-      iptables -t mangle -A ts-ingress-endpoints -i cni0 -m connmark --mark ${connmark}/${connmark} \
-        -j MARK --set-xmark 0x80000/0xff0000
-      iptables -t mangle -C PREROUTING -j ts-ingress-endpoints 2>/dev/null \
-        || iptables -t mangle -I PREROUTING -j ts-ingress-endpoints
-    '';
-    networking.firewall.extraStopCommands = ''
-      iptables -t mangle -D PREROUTING -j ts-ingress-endpoints 2>/dev/null || true
-      iptables -t mangle -F ts-ingress-endpoints 2>/dev/null || true
-      iptables -t mangle -X ts-ingress-endpoints 2>/dev/null || true
-    '';
+    systemd.services.ts-ingress-endpoints = {
+      description = "Route the Tailscale ingress proxies' replies out of the public-IP VNIC";
+      wantedBy = [ "multi-user.target" ];
+      path = [ pkgs.iptables ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+      script = ''
+        iptables -t mangle -N ts-ingress-endpoints 2>/dev/null || true
+        iptables -t mangle -F ts-ingress-endpoints
+        iptables -t mangle -A ts-ingress-endpoints -i ${publicDev} -p udp -m multiport --dports ${ingressPorts} \
+          -j CONNMARK --set-xmark ${connmark}/${connmark}
+        iptables -t mangle -A ts-ingress-endpoints -i cni0 -m connmark --mark ${connmark}/${connmark} \
+          -j MARK --set-xmark 0x80000/0xff0000
+        iptables -t mangle -C PREROUTING -j ts-ingress-endpoints 2>/dev/null \
+          || iptables -t mangle -I PREROUTING -j ts-ingress-endpoints
+      '';
+      preStop = ''
+        iptables -t mangle -D PREROUTING -j ts-ingress-endpoints 2>/dev/null || true
+        iptables -t mangle -F ts-ingress-endpoints 2>/dev/null || true
+        iptables -t mangle -X ts-ingress-endpoints 2>/dev/null || true
+      '';
+    };
   };
 }

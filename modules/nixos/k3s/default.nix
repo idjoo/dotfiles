@@ -46,15 +46,6 @@ in
       ];
     };
 
-    networking.firewall = {
-      interfaces.tailscale0.allowedTCPPorts = [ 6443 ];
-      # pod/service traffic to the host (CoreDNS, metrics-server → kubelet)
-      trustedInterfaces = [
-        "cni0"
-        "flannel.1"
-      ];
-    };
-
     environment.systemPackages = with pkgs; [
       kubectl
       kubernetes-helm

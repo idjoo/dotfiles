@@ -23,33 +23,29 @@ let
 in
 {
   config = mkIf config.modules.k3s.enable {
-    networking.firewall.extraCommands = ''
-      iptables -t mangle -N nlb-ingress 2>/dev/null || true
-      iptables -t mangle -F nlb-ingress
-      iptables -t mangle -A nlb-ingress -i ${dev} -p tcp -m multiport --dports ${nodePorts} \
-        -j CONNMARK --set-xmark ${mark}/${mark}
-      iptables -t mangle -A nlb-ingress -i cni0 -m connmark --mark ${mark}/${mark} \
-        -j MARK --set-xmark ${mark}/${mark}
-      iptables -t mangle -C PREROUTING -j nlb-ingress 2>/dev/null \
-        || iptables -t mangle -I PREROUTING -j nlb-ingress
-    '';
-    networking.firewall.extraStopCommands = ''
-      iptables -t mangle -D PREROUTING -j nlb-ingress 2>/dev/null || true
-      iptables -t mangle -F nlb-ingress 2>/dev/null || true
-      iptables -t mangle -X nlb-ingress 2>/dev/null || true
-    '';
-
-    systemd.services.nlb-ingress-route = {
+    systemd.services.nlb-ingress = {
       description = "Route replies to the public load balancer out of the primary VNIC";
       wantedBy = [ "multi-user.target" ];
       after = [ "network-online.target" ];
       wants = [ "network-online.target" ];
-      path = [ pkgs.iproute2 ];
+      path = [
+        pkgs.iproute2
+        pkgs.iptables
+      ];
       serviceConfig = {
         Type = "oneshot";
         RemainAfterExit = true;
       };
       script = ''
+        iptables -t mangle -N nlb-ingress 2>/dev/null || true
+        iptables -t mangle -F nlb-ingress
+        iptables -t mangle -A nlb-ingress -i ${dev} -p tcp -m multiport --dports ${nodePorts} \
+          -j CONNMARK --set-xmark ${mark}/${mark}
+        iptables -t mangle -A nlb-ingress -i cni0 -m connmark --mark ${mark}/${mark} \
+          -j MARK --set-xmark ${mark}/${mark}
+        iptables -t mangle -C PREROUTING -j nlb-ingress 2>/dev/null \
+          || iptables -t mangle -I PREROUTING -j nlb-ingress
+
         ip route replace default via ${gateway} dev ${dev} table ${table}
         ip rule del priority ${priority} 2>/dev/null || true
         ip rule add priority ${priority} fwmark ${mark}/${mark} lookup ${table}
@@ -57,6 +53,9 @@ in
       preStop = ''
         ip rule del priority ${priority} || true
         ip route flush table ${table} || true
+        iptables -t mangle -D PREROUTING -j nlb-ingress 2>/dev/null || true
+        iptables -t mangle -F nlb-ingress 2>/dev/null || true
+        iptables -t mangle -X nlb-ingress 2>/dev/null || true
       '';
     };
   };
