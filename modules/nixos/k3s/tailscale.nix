@@ -11,8 +11,10 @@
 #
 # Tailscale admin prerequisites (see the tailscale-operator docs):
 #   - tagOwners for tag:k8s-operator (owned by you) and tag:k8s (owned by tag:k8s-operator)
-#   - OAuth client with tag:k8s-operator and scopes Devices Core + Auth Keys (write);
+#   - OAuth client with tag:k8s-operator and scopes Devices Core + Auth Keys + Services (write);
 #     its id/secret live in secrets/config.yaml under tailscale/operator/{clientId,clientSecret}
+#   - for Ingresses on the ProxyGroup: tag:server owned by tag:k8s-operator, and
+#     autoApprovers.services allowing tag:k8s to host tag:server Services
 #   - a grant giving you `tailscale.com/cap/kubernetes` impersonation of system:masters
 #     on tag:k8s-operator, for the API server proxy
 #   - nodeAttrs `{"target": ["tag:k8s"], "attr": ["funnel"]}` so operator proxies can use Funnel
