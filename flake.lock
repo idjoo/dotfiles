@@ -293,26 +293,6 @@
         "type": "github"
       }
     },
-    "net-merge": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796671207,
-        "narHash": "sha256-W8B6bTkcxN0Vk4xGq70t4DbbcjCqEwgNoZyIaULCo0M=",
-        "owner": "rohit267",
-        "repo": "net-merge",
-        "rev": "264e1c9630cacaad5bebf84183c8be90f79ba45d",
-        "type": "github"
-      },
-      "original": {
-        "owner": "rohit267",
-        "repo": "net-merge",
-        "type": "github"
-      }
-    },
     "nix-index-database": {
       "inputs": {
         "nixpkgs": [
@@ -468,7 +448,6 @@
         "disko": "disko",
         "home-manager": "home-manager",
         "llm-agents": "llm-agents",
-        "net-merge": "net-merge",
         "nix-index-database": "nix-index-database",
         "nixpkgs": "nixpkgs_2",
         "nixpkgs-stable": "nixpkgs-stable",

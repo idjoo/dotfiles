@@ -104,7 +104,7 @@ in
   };
   config = mkIf cfg.enable {
     # polybar's tray is XEmbed-only; snixembed hosts StatusNotifierItem icons
-    # (e.g. the net-merge tray) and re-embeds them into it.
+    # and re-embeds them into it.
     services.snixembed.enable = true;
 
     services.polybar = {

@@ -65,17 +65,6 @@
   # networking
   networking.networkmanager.enable = true;
 
-  # net-merge: balance connections across every adapter with internet
-  # (Wi-Fi + Ethernet + phone tether). Installs a cap_net_admin wrapper at
-  # /run/wrappers/bin/net-merge; autostart runs `net-merge tray` as a user
-  # service on graphical-session.target. Its icon is StatusNotifierItem, shown
-  # in polybar via snixembed (see modules/home-manager/polybar). The tray
-  # pauses itself while only one connection has internet.
-  programs.net-merge = {
-    enable = true;
-    autostart = true;
-  };
-
   # services
   services = {
     openssh.enable = true;
