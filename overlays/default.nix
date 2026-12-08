@@ -38,6 +38,15 @@
     };
   };
 
+  # pkgs.master.*: nixpkgs master, for the few packages that must run ahead of
+  # nixos-unstable. Prebuilt on cache.nixos.org once Hydra has built that master commit.
+  master-packages = final: _prev: {
+    master = import inputs.nixpkgs-master {
+      system = final.stdenv.hostPlatform.system;
+      config.allowUnfree = true;
+    };
+  };
+
   # llm-agents.nix packages - provides pkgs.llm-agents.*
   # Use the flake's own packages (built against its pinned nixpkgs) instead of
   # overlays.shared-nixpkgs, so they substitute from cache.numtide.com rather

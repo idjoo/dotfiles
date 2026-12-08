@@ -34,6 +34,9 @@ in
     services.k3s = {
       enable = true;
       role = "server";
+      # Latest k3s minor, from nixpkgs master (unstable lags a patch or two behind).
+      # A minor upgrade: never skip one, and take a k3s etcd/sqlite backup first.
+      package = pkgs.master.k3s_1_37;
       disable = [
         "traefik"
         "servicelb"

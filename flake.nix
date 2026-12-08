@@ -4,6 +4,8 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-25.05";
+    # Only for packages that must be newer than nixos-unstable (k3s on dragon).
+    nixpkgs-master.url = "github:nixos/nixpkgs/master";
 
     nur.url = "github:nix-community/NUR";
     systems.url = "github:nix-systems/default";
