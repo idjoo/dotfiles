@@ -38,7 +38,6 @@ let
   publicIp = "158.178.232.71";
   publicDev = "enp1s0";
   ingressPorts = "30641:30642";
-  proxyPort = "13194"; # kubectl -n tailscale get svc ingress-0-nodeport -o jsonpath='{.spec.ports[0].targetPort}'
   connmark = "0x1000000";
 in
 {
@@ -89,22 +88,17 @@ in
       "--advertise-address=10.0.0.86"
     ];
 
-    # The proxies' WireGuard traffic must use the public VNIC, both ways. Packets from the pods
-    # get tailscaled's fwmark (0x80000), which ../tailscale routes via that VNIC:
-    #   - replies on connections that came in on the NodePorts. These are tagged with their own
-    #     connmark bit, because ../tailscale restores 0x80000 connmarks onto every packet, which
-    #     would also send the inbound half back out the VNIC instead of to the pod.
-    #   - packets the proxies start themselves, from their tailscaled port (the NodePort
-    #     Services' targetPort, which the operator picked at random and keeps). Otherwise they
-    #     leave via the NAT gateway, whose hard NAT stops hole punching.
+    # Peers connect in on the NodePorts, so the proxies' replies must go back out the public
+    # VNIC rather than the NAT gateway (the default route). Tag those connections and give the
+    # pods' replies tailscaled's fwmark (0x80000), which ../tailscale routes via that VNIC.
+    # The tag is a separate connmark bit: ../tailscale restores 0x80000 connmarks onto every
+    # packet, which would also send the inbound half back out the VNIC instead of to the pod.
     networking.firewall.extraCommands = ''
       iptables -t mangle -N ts-ingress-endpoints 2>/dev/null || true
       iptables -t mangle -F ts-ingress-endpoints
       iptables -t mangle -A ts-ingress-endpoints -i ${publicDev} -p udp -m multiport --dports ${ingressPorts} \
         -j CONNMARK --set-xmark ${connmark}/${connmark}
       iptables -t mangle -A ts-ingress-endpoints -i cni0 -m connmark --mark ${connmark}/${connmark} \
-        -j MARK --set-xmark 0x80000/0xff0000
-      iptables -t mangle -A ts-ingress-endpoints -i cni0 -s 10.42.0.0/16 -p udp --sport ${proxyPort} \
         -j MARK --set-xmark 0x80000/0xff0000
       iptables -t mangle -C PREROUTING -j ts-ingress-endpoints 2>/dev/null \
         || iptables -t mangle -I PREROUTING -j ts-ingress-endpoints
