@@ -36,7 +36,10 @@ let
   operatorHostname = "ox";
 in
 {
-  imports = [ inputs.sops-nix.nixosModules.sops ];
+  imports = [
+    inputs.sops-nix.nixosModules.sops
+    ./flux.nix
+  ];
 
   options.modules.k3s = {
     enable = mkEnableOption "k3s";
