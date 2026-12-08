@@ -1,0 +1,63 @@
+# Public ingress: the OCI Network Load Balancer nlb-public (infra repo: clouds/oci/loadbalancer.tf)
+# forwards 80/443 to Traefik's NodePorts (infra repo: clusters/ox/traefik) on the primary VNIC.
+#
+# The NLB itself sits in subnet-public (10.0.1.0/24), which is directly connected on the public
+# VNIC, so replies to its health checks would leave that VNIC instead of the one they came in
+# on, and OCI drops them. Tag connections to the NodePorts and send the pods' replies back out
+# the primary VNIC. Client replies (source IPs are preserved) take that path anyway.
+{
+  pkgs,
+  lib,
+  config,
+  ...
+}:
+with lib;
+let
+  dev = "enp0s6";
+  gateway = "10.0.0.1";
+  nodePorts = "30080,30443";
+  # A connmark/fwmark bit of its own: ../tailscale owns 0xff0000, ./tailscale.nix 0x1000000.
+  mark = "0x2000000";
+  table = "201";
+  priority = "5100";
+in
+{
+  config = mkIf config.modules.k3s.enable {
+    networking.firewall.extraCommands = ''
+      iptables -t mangle -N nlb-ingress 2>/dev/null || true
+      iptables -t mangle -F nlb-ingress
+      iptables -t mangle -A nlb-ingress -i ${dev} -p tcp -m multiport --dports ${nodePorts} \
+        -j CONNMARK --set-xmark ${mark}/${mark}
+      iptables -t mangle -A nlb-ingress -i cni0 -m connmark --mark ${mark}/${mark} \
+        -j MARK --set-xmark ${mark}/${mark}
+      iptables -t mangle -C PREROUTING -j nlb-ingress 2>/dev/null \
+        || iptables -t mangle -I PREROUTING -j nlb-ingress
+    '';
+    networking.firewall.extraStopCommands = ''
+      iptables -t mangle -D PREROUTING -j nlb-ingress 2>/dev/null || true
+      iptables -t mangle -F nlb-ingress 2>/dev/null || true
+      iptables -t mangle -X nlb-ingress 2>/dev/null || true
+    '';
+
+    systemd.services.nlb-ingress-route = {
+      description = "Route replies to the public load balancer out of the primary VNIC";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "network-online.target" ];
+      wants = [ "network-online.target" ];
+      path = [ pkgs.iproute2 ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+      script = ''
+        ip route replace default via ${gateway} dev ${dev} table ${table}
+        ip rule del priority ${priority} 2>/dev/null || true
+        ip rule add priority ${priority} fwmark ${mark}/${mark} lookup ${table}
+      '';
+      preStop = ''
+        ip rule del priority ${priority} || true
+        ip route flush table ${table} || true
+      '';
+    };
+  };
+}
