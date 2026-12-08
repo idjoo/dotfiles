@@ -45,6 +45,7 @@ in
         # node
         bun
         pnpm
+        ptot # publishes to tot.paulsjob.ai
         nodejs
 
         # python
@@ -59,6 +60,7 @@ in
         docker-buildx
 
         wakatime-cli
+        dust
       ]
       ++ optionals cfg.gui.enable [
         microsoft-edge

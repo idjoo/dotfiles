@@ -7,4 +7,5 @@ pkgs: {
   };
   dank-mono-nerdfont = pkgs.callPackage ./dank-mono-nerdfont { inherit pkgs; };
   jira-jr = pkgs.callPackage ./jira-jr { };
+  ptot = pkgs.callPackage ./ptot { };
 }

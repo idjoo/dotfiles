@@ -5,6 +5,7 @@
   imports = [
     ./comma
     ./gaming
+    ./k3s
     ./nix
     ./pipewire
     ./ssh

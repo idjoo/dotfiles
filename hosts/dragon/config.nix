@@ -196,6 +196,7 @@
 
   modules = {
     comma.enable = true;
+    k3s.enable = true;
     stylix.enable = true;
     tailscale.enable = true;
     utils = {
