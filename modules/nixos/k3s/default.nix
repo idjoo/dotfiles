@@ -4,6 +4,8 @@
 #   - Service  `type: LoadBalancer` + `loadBalancerClass: tailscale` → tailnet device
 #   - Ingress  `ingressClassName: tailscale` → https://<name>.wyvern-vector.ts.net
 #   - Service annotation `tailscale.com/expose: "true"` also works
+#   - Public internet via Funnel: add `tailscale.com/funnel: "true"` to a tailscale Ingress
+#     (tag:k8s has the funnel nodeAttr; served on 443 at https://<name>.wyvern-vector.ts.net)
 #
 # kubectl:
 #   - on the host: KUBECONFIG=/etc/rancher/k3s/k3s.yaml (readable by wheel)
@@ -16,6 +18,7 @@
 #     its id/secret live in secrets/config.yaml under tailscale/operator/{clientId,clientSecret}
 #   - a grant giving you `tailscale.com/cap/kubernetes` impersonation of system:masters
 #     on tag:k8s-operator, for the API server proxy
+#   - nodeAttrs `{"target": ["tag:k8s"], "attr": ["funnel"]}` so operator proxies can use Funnel
 {
   inputs,
   pkgs,
