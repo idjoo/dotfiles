@@ -29,6 +29,17 @@ let
   # Tailnet devices are named after Chinese zodiac animals (dog, dragon, ...).
   # The ox is the tireless beast of burden, hauling the cluster's workloads.
   operatorHostname = "ox";
+
+  # Static endpoints for the ingress ProxyGroup (infra repo: clusters/ox/tailscale/proxyclass.yaml).
+  # Its proxy pods sit behind OCI's NAT gateway like everything else, so tailnet clients would
+  # only reach them through DERP (too slow for video). Each replica gets a NodePort here, the
+  # node advertises the public IP of the public-IP VNIC (see ../tailscale), and OCI list
+  # sl-tailscale allows these UDP ports.
+  publicIp = "158.178.232.71";
+  publicDev = "enp1s0";
+  ingressPorts = "30641:30642";
+  proxyPort = "13194"; # kubectl -n tailscale get svc ingress-0-nodeport -o jsonpath='{.spec.ports[0].targetPort}'
+  connmark = "0x1000000";
 in
 {
   config = mkIf config.modules.k3s.enable {
@@ -70,5 +81,38 @@ in
           client_secret: ${config.sops.placeholder."tailscale/operator/clientSecret"}
       '';
     };
+
+    # --node-external-ip would also make k3s advertise the API server at the public IP, which
+    # pods can't reach (OCI NATs it 1:1; it isn't bound on the host), so pin the private one.
+    services.k3s.extraFlags = [
+      "--node-external-ip=${publicIp}"
+      "--advertise-address=10.0.0.86"
+    ];
+
+    # The proxies' WireGuard traffic must use the public VNIC, both ways. Packets from the pods
+    # get tailscaled's fwmark (0x80000), which ../tailscale routes via that VNIC:
+    #   - replies on connections that came in on the NodePorts. These are tagged with their own
+    #     connmark bit, because ../tailscale restores 0x80000 connmarks onto every packet, which
+    #     would also send the inbound half back out the VNIC instead of to the pod.
+    #   - packets the proxies start themselves, from their tailscaled port (the NodePort
+    #     Services' targetPort, which the operator picked at random and keeps). Otherwise they
+    #     leave via the NAT gateway, whose hard NAT stops hole punching.
+    networking.firewall.extraCommands = ''
+      iptables -t mangle -N ts-ingress-endpoints 2>/dev/null || true
+      iptables -t mangle -F ts-ingress-endpoints
+      iptables -t mangle -A ts-ingress-endpoints -i ${publicDev} -p udp -m multiport --dports ${ingressPorts} \
+        -j CONNMARK --set-xmark ${connmark}/${connmark}
+      iptables -t mangle -A ts-ingress-endpoints -i cni0 -m connmark --mark ${connmark}/${connmark} \
+        -j MARK --set-xmark 0x80000/0xff0000
+      iptables -t mangle -A ts-ingress-endpoints -i cni0 -s 10.42.0.0/16 -p udp --sport ${proxyPort} \
+        -j MARK --set-xmark 0x80000/0xff0000
+      iptables -t mangle -C PREROUTING -j ts-ingress-endpoints 2>/dev/null \
+        || iptables -t mangle -I PREROUTING -j ts-ingress-endpoints
+    '';
+    networking.firewall.extraStopCommands = ''
+      iptables -t mangle -D PREROUTING -j ts-ingress-endpoints 2>/dev/null || true
+      iptables -t mangle -F ts-ingress-endpoints 2>/dev/null || true
+      iptables -t mangle -X ts-ingress-endpoints 2>/dev/null || true
+    '';
   };
 }
