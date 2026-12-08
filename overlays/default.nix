@@ -11,15 +11,6 @@
     # example = prev.example.overrideAttrs (oldAttrs: rec {
     # ...
     # });
-    # Link with lld: GNU ld rejects the debug/eh_frame sections of zig's
-    # compiler_rt.o bundled in libghostty-vt ("overlapping FDEs").
-    herdr = inputs.herdr.packages.${prev.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
-      nativeBuildInputs = old.nativeBuildInputs ++ [ final.lld ];
-      env = old.env // {
-        RUSTFLAGS = "-C link-arg=-fuse-ld=lld";
-      };
-    });
-
     # Pin to 13.3.0: flameshot 14 routes all capture through the XDG screenshot
     # portal, and no portal backend here implements it (only -gtk is installed,
     # which dropped Screenshot), so every capture dies on a 30s portal timeout.
