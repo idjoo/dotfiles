@@ -25,7 +25,6 @@
     };
 
     packages = with pkgs; [
-      inputs.codex-desktop-linux.packages.${pkgs.stdenv.hostPlatform.system}.codex-desktop
       # Electron can't detect a keyring backend under herbstluftwm, so force
       # libsecret; otherwise safeStorage falls back to basic_text and t3code
       # refuses to save connections.
