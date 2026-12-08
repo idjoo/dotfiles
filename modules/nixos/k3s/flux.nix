@@ -1,11 +1,6 @@
-# Flux, installed and managed by the Flux Operator (no `flux bootstrap`).
-#
-#   - flux-operator chart: the operator and the FluxInstance CRD
-#   - flux-instance chart: a FluxInstance that installs the Flux controllers and syncs
-#     git@github.com:idjoo/infra (master) → clusters/ox
-#
-# Cluster workloads live in that repo as plain YAML, organised with Kustomize.
-# Upgrading Flux means bumping `fluxVersion` or the chart versions below.
+# Bootstrap Secrets for Flux. The Flux Operator, its FluxInstance and every workload are
+# managed by Flux itself from git@github.com:idjoo/infra (clusters/ox, Flux in
+# clusters/ox/flux-system). Only what Flux needs before it can read that repo lives here.
 #
 # The repo is private: Flux reads it with the read-only deploy key `flux-ox`, whose private
 # key is stored base64-encoded in secrets/config.yaml under flux/deployKey.
@@ -13,6 +8,12 @@
 # Secrets in that repo are SOPS-encrypted (see its .sops.yaml). Flux decrypts them with the
 # cluster's own age key (public age1rp5qaut9v7lwrv5z3j5zwkrwr56j49unla054ntpm9qcrkeln4tsuzzzrs),
 # stored in secrets/config.yaml under flux/sopsAgeKey and handed to Flux as Secret `sops-age`.
+#
+# Rebuilding the cluster from scratch: these Secrets alone don't install Flux. Install the
+# operator and apply clusters/ox/flux-system once, e.g.
+#   helm install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator -n flux-system
+#   kubectl apply -f clusters/ox/flux-system/fluxinstance.yaml
+# and Flux takes over from there.
 {
   lib,
   config,
@@ -21,8 +22,6 @@
 }:
 with lib;
 let
-  chartVersion = "0.64.1";
-  fluxVersion = "2.10.x";
   namespace = "flux-system";
   pullSecret = "flux-system";
   sopsSecret = "sops-age";
@@ -35,58 +34,6 @@ let
 in
 {
   config = mkIf config.modules.k3s.enable {
-    services.k3s.autoDeployCharts = {
-      flux-operator = {
-        repo = "oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator";
-        version = chartVersion;
-        hash = "sha256-HARm8U7WMEG1UV0mOvhKMzIivfezR3VzSaEYxIVbsDQ=";
-        targetNamespace = namespace;
-        createNamespace = true;
-      };
-
-      # Needs the FluxInstance CRD from flux-operator; k3s's helm job retries until it exists.
-      flux-instance = {
-        repo = "oci://ghcr.io/controlplaneio-fluxcd/charts/flux-instance";
-        version = chartVersion;
-        hash = "sha256-SG9iJ9Y2z/a77+zymM9g+nPcTZAbBA82UdY0pqKRME0=";
-        targetNamespace = namespace;
-        createNamespace = true;
-        values.instance = {
-          distribution.version = fluxVersion;
-          components = [
-            "source-controller"
-            "kustomize-controller"
-            "helm-controller"
-            "notification-controller"
-          ];
-          sync = {
-            kind = "GitRepository";
-            url = "ssh://git@github.com/idjoo/infra";
-            ref = "refs/heads/master";
-            path = "clusters/ox";
-            inherit pullSecret;
-          };
-          # The operator generates the sync Kustomization; this patch adds SOPS decryption.
-          kustomize.patches = [
-            {
-              target = {
-                kind = "Kustomization";
-                name = "flux-system";
-              };
-              patch = ''
-                - op: add
-                  path: /spec/decryption
-                  value:
-                    provider: sops
-                    secretRef:
-                      name: ${sopsSecret}
-              '';
-            }
-          ];
-        };
-      };
-    };
-
     # Git SSH credentials for the sync, rendered by sops-nix into k3s's auto-deploy manifests.
     sops.secrets."flux/deployKey".sopsFile = rootPath + /secrets/config.yaml;
     sops.templates."flux-deploy-key.yaml" = {
