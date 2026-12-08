@@ -40,6 +40,8 @@ in
       disable = [
         "traefik"
         "servicelb"
+        # nixpkgs k3s 1.37 ships this manifest without its chart (static/charts 404s); unused here.
+        "gateway-api-crd"
       ];
       extraFlags = [
         "--write-kubeconfig-mode=0640"
