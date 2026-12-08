@@ -4,11 +4,15 @@
 #   - flux-instance chart: a FluxInstance that installs the Flux controllers and syncs
 #     git@github.com:idjoo/infra (master) → clusters/ox
 #
-# Cluster workloads live in that repo as plain YAML (HelmRelease + chart sources).
+# Cluster workloads live in that repo as plain YAML, organised with Kustomize.
 # Upgrading Flux means bumping `fluxVersion` or the chart versions below.
 #
 # The repo is private: Flux reads it with the read-only deploy key `flux-ox`, whose private
 # key is stored base64-encoded in secrets/config.yaml under flux/deployKey.
+#
+# Secrets in that repo are SOPS-encrypted (see its .sops.yaml). Flux decrypts them with the
+# cluster's own age key (public age1rp5qaut9v7lwrv5z3j5zwkrwr56j49unla054ntpm9qcrkeln4tsuzzzrs),
+# stored in secrets/config.yaml under flux/sopsAgeKey and handed to Flux as Secret `sops-age`.
 {
   lib,
   config,
@@ -21,6 +25,7 @@ let
   fluxVersion = "2.10.x";
   namespace = "flux-system";
   pullSecret = "flux-system";
+  sopsSecret = "sops-age";
 
   # From `gh api meta --jq .ssh_keys`
   githubKnownHosts = [
@@ -61,6 +66,23 @@ in
             path = "clusters/ox";
             inherit pullSecret;
           };
+          # The operator generates the sync Kustomization; this patch adds SOPS decryption.
+          kustomize.patches = [
+            {
+              target = {
+                kind = "Kustomization";
+                name = "flux-system";
+              };
+              patch = ''
+                - op: add
+                  path: /spec/decryption
+                  value:
+                    provider: sops
+                    secretRef:
+                      name: ${sopsSecret}
+              '';
+            }
+          ];
         };
       };
     };
@@ -85,6 +107,26 @@ in
         stringData:
           known_hosts: |
         ${concatMapStrings (h: "    ${h}\n") githubKnownHosts}'';
+    };
+
+    # age key Flux uses to decrypt SOPS secrets in the repo.
+    sops.secrets."flux/sopsAgeKey".sopsFile = rootPath + /secrets/config.yaml;
+    sops.templates."flux-sops-age.yaml" = {
+      path = "/var/lib/rancher/k3s/server/manifests/flux-sops-age.yaml";
+      content = ''
+        apiVersion: v1
+        kind: Namespace
+        metadata:
+          name: ${namespace}
+        ---
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: ${sopsSecret}
+          namespace: ${namespace}
+        stringData:
+          age.agekey: ${config.sops.placeholder."flux/sopsAgeKey"}
+      '';
     };
   };
 }
