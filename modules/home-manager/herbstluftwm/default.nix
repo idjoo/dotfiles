@@ -9,12 +9,10 @@ with lib;
 let
   cfg = config.modules.herbstluftwm;
 
+  # polybar runs as a systemd user unit (modules/home-manager/polybar), which
+  # Home Manager restarts on config changes; a reload just restarts it too.
   polybar = pkgs.writeShellScriptBin "panel.sh" ''
-    pkill polybar
-
-    while pgrep -u $UID -x polybar >/dev/null; do sleep 0.1; done
-
-    polybar main -r 2>&1 | tee -a /tmp/polybar.log & disown
+    systemctl --user restart polybar.service
   '';
 
   wallpaper = pkgs.fetchurl {

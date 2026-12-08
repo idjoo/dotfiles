@@ -107,10 +107,18 @@ in
     # and re-embeds them into it.
     services.snixembed.enable = true;
 
+    # Home Manager's unit PATH is only polybar + wrappers, so module scripts
+    # (herbstclient in tags.sh, pavucontrol on click) can't be found. Give it
+    # the user's profile and system paths.
+    systemd.user.services.polybar.Service.Environment = mkForce [
+      "PATH=${config.home.profileDirectory}/bin:/run/current-system/sw/bin:/run/wrappers/bin"
+    ];
+
     services.polybar = {
       enable = cfg.enable;
 
-      script = "${pkgs.polybar}/bin/polybar main";
+      # Backgrounded: the unit is Type=forking, so the start script must exit.
+      script = "polybar main &";
 
       settings = {
         colors = {
