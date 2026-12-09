@@ -1,7 +1,8 @@
 # Public ingress: the OCI Network Load Balancer nlb-public (infra repo: clouds/oci/loadbalancer.tf)
-# forwards 80/443/22 to Traefik on dragon's primary VNIC, at ports 8080/8443/2222 that k3s's
-# ServiceLB binds for Traefik's LoadBalancer Service (infra repo: clusters/ox/traefik). They
-# avoid 22 (sshd) and 443 (tailscale serve), which ServiceLB would take over on every address.
+# forwards 80/443/22 to Traefik on dragon's primary VNIC, at ports 80/443/2222 that k3s's
+# ServiceLB binds for Traefik's LoadBalancer Service (infra repo: clusters/ox/traefik). SSH
+# lands on 2222 because sshd has 22. ServiceLB takes these ports on every address, so nothing
+# else on dragon (tailscale serve included) may listen on 80, 443 or 2222.
 #
 # The NLB itself sits in subnet-public (10.0.1.0/24), which is directly connected on the public
 # VNIC, so replies to its health checks would leave that VNIC instead of the one they came in
@@ -17,9 +18,8 @@ with lib;
 let
   dev = "enp0s6";
   gateway = "10.0.0.1";
-  # Traefik http/https/ssh (ssh is Gitea). 30080/30443/30022 are the old NodePorts, kept until
-  # the NLB has moved over.
-  ports = "8080,8443,2222,30080,30443,30022";
+  # Traefik http/https/ssh (ssh is Gitea).
+  ports = "80,443,2222";
   # A connmark/fwmark bit of its own: ../tailscale owns 0xff0000, ./tailscale.nix 0x1000000.
   mark = "0x2000000";
   table = "201";
