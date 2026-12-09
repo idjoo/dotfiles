@@ -251,6 +251,19 @@
   hardware.bluetooth.enable = true;
   services.blueman.enable = true;
 
+  # IPU6 webcam (Alder Lake + OV2740) works with no extra setup: the in-tree
+  # intel-ipu6 driver, libcamera's software ISP and PipeWire's libcamera
+  # plugin offer it to apps. The driver also exposes 32 raw /dev/video* nodes
+  # that apps can't use; hide them so camera pickers list only the real one.
+  services.pipewire.wireplumber.extraConfig."50-hide-ipu6-raw" = {
+    "monitor.v4l2.rules" = [
+      {
+        matches = [ { "api.v4l2.cap.driver" = "isys"; } ];
+        actions.update-props."device.disabled" = true;
+      }
+    ];
+  };
+
   # VA-API for the Alder Lake iGPU. This is video decode/encode only -- it is
   # not a rendering driver, so it does nothing for game framerates (Vulkan
   # comes from Mesa's ANV). Wanted for hardware-accelerated video playback and
