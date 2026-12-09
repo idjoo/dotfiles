@@ -29,7 +29,7 @@ This repository provides a unified, declarative configuration system for managin
 
 ```bash
 # Clone the repository
-git clone https://github.com/idjoo/dotfiles ~/dotfiles
+git clone https://git.idjo.cc/idjo/dotfiles ~/dotfiles   # mirrored to github.com/idjoo/dotfiles
 cd ~/dotfiles
 
 # Apply configuration based on your platform
