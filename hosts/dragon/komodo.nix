@@ -31,7 +31,6 @@ let
   stackSecrets = [
     "waha"
     "whatsapp-vian"
-    "artex"
     "cliproxyapi"
     "media"
     "homepage"
@@ -41,7 +40,6 @@ let
 
   # source checkouts that stacks build from (compose build.context by absolute path)
   buildDirs = [
-    "/home/${user}/documents/artex"
     "/home/${user}/documents/hub"
   ];
 
@@ -86,7 +84,8 @@ in
     "d ${stacksDir}/whatsapp-vian 0755 ${user} users -"
     "d ${stacksDir}/bolak-balok 0755 ${user} users -"
     "d ${stacksDir}/survivor-picker 0755 ${user} users -"
-    # artex runs as root; data/ holds dirs owned by its executor uid 10001
+    # artex (now on the ox k3s cluster, hostPath) runs as root; data/ holds dirs owned by its
+    # executor uid 10001
     "d ${stacksDir}/artex 0755 root root -"
     # cliproxyapi + hub run as idjo; proxy/ holds config.yaml + OAuth tokens, so keep it private
     "d ${stacksDir}/cliproxyapi 0755 ${user} users -"
