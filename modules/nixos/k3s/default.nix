@@ -1,6 +1,6 @@
 # Single-node k3s server. Add-ons are k3s auto-deploy Helm charts, one file each:
 #   - tailscale.nix: Tailscale Kubernetes Operator (tailnet ingress + API server proxy);
-#     k3s's bundled Traefik and ServiceLB are off
+#     k3s's bundled Traefik is off; its ServiceLB is on and serves Traefik's LoadBalancer Service
 #   - public-ingress.nix: return routing for the public load balancer in front of Traefik
 #     (Traefik itself is a Flux HelmRelease)
 #   - flux.nix: Flux via the Flux Operator, syncing idjoo/infra → clusters/ox
@@ -39,7 +39,6 @@ in
       package = pkgs.master.k3s_1_37;
       disable = [
         "traefik"
-        "servicelb"
         # nixpkgs k3s 1.37 ships this manifest without its chart (static/charts 404s); unused here.
         "gateway-api-crd"
       ];

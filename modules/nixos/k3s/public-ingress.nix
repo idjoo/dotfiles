@@ -1,10 +1,11 @@
 # Public ingress: the OCI Network Load Balancer nlb-public (infra repo: clouds/oci/loadbalancer.tf)
-# forwards 80/443 to Traefik's NodePorts (infra repo: clusters/ox/traefik) and 22 to Gitea's SSH
-# NodePort (infra repo: clusters/ox/gitea) on the primary VNIC.
+# forwards 80/443/22 to Traefik on dragon's primary VNIC, at ports 8080/8443/2222 that k3s's
+# ServiceLB binds for Traefik's LoadBalancer Service (infra repo: clusters/ox/traefik). They
+# avoid 22 (sshd) and 443 (tailscale serve), which ServiceLB would take over on every address.
 #
 # The NLB itself sits in subnet-public (10.0.1.0/24), which is directly connected on the public
 # VNIC, so replies to its health checks would leave that VNIC instead of the one they came in
-# on, and OCI drops them. Tag connections to the NodePorts and send the pods' replies back out
+# on, and OCI drops them. Tag connections to those ports and send the pods' replies back out
 # the primary VNIC. Client replies (source IPs are preserved) take that path anyway.
 {
   pkgs,
@@ -16,7 +17,9 @@ with lib;
 let
   dev = "enp0s6";
   gateway = "10.0.0.1";
-  nodePorts = "30080,30443,30022"; # Traefik http/https/ssh (ssh is Gitea)
+  # Traefik http/https/ssh (ssh is Gitea). 30080/30443/30022 are the old NodePorts, kept until
+  # the NLB has moved over.
+  ports = "8080,8443,2222,30080,30443,30022";
   # A connmark/fwmark bit of its own: ../tailscale owns 0xff0000, ./tailscale.nix 0x1000000.
   mark = "0x2000000";
   table = "201";
@@ -40,7 +43,7 @@ in
       script = ''
         iptables -t mangle -N nlb-ingress 2>/dev/null || true
         iptables -t mangle -F nlb-ingress
-        iptables -t mangle -A nlb-ingress -i ${dev} -p tcp -m multiport --dports ${nodePorts} \
+        iptables -t mangle -A nlb-ingress -i ${dev} -p tcp -m multiport --dports ${ports} \
           -j CONNMARK --set-xmark ${mark}/${mark}
         iptables -t mangle -A nlb-ingress -i cni0 -m connmark --mark ${mark}/${mark} \
           -j MARK --set-xmark ${mark}/${mark}
