@@ -16,7 +16,7 @@ with lib;
 let
   dev = "enp0s6";
   gateway = "10.0.0.1";
-  nodePorts = "30080,30443,30022"; # Traefik http/https, Gitea SSH
+  nodePorts = "30080,30443,30022"; # Traefik http/https/ssh (ssh is Gitea)
   # A connmark/fwmark bit of its own: ../tailscale owns 0xff0000, ./tailscale.nix 0x1000000.
   mark = "0x2000000";
   table = "201";
