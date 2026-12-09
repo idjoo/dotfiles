@@ -1,5 +1,6 @@
 # Public ingress: the OCI Network Load Balancer nlb-public (infra repo: clouds/oci/loadbalancer.tf)
-# forwards 80/443 to Traefik's NodePorts (infra repo: clusters/ox/traefik) on the primary VNIC.
+# forwards 80/443 to Traefik's NodePorts (infra repo: clusters/ox/traefik) and 22 to Gitea's SSH
+# NodePort (infra repo: clusters/ox/gitea) on the primary VNIC.
 #
 # The NLB itself sits in subnet-public (10.0.1.0/24), which is directly connected on the public
 # VNIC, so replies to its health checks would leave that VNIC instead of the one they came in
@@ -15,7 +16,7 @@ with lib;
 let
   dev = "enp0s6";
   gateway = "10.0.0.1";
-  nodePorts = "30080,30443";
+  nodePorts = "30080,30443,30022"; # Traefik http/https, Gitea SSH
   # A connmark/fwmark bit of its own: ../tailscale owns 0xff0000, ./tailscale.nix 0x1000000.
   mark = "0x2000000";
   table = "201";
