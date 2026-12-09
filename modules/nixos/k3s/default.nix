@@ -1,8 +1,5 @@
-# Single-node k3s server. Add-ons are k3s auto-deploy Helm charts, one file each:
-#   - tailscale.nix: Tailscale Kubernetes Operator (tailnet ingress + API server proxy);
-#     k3s's bundled Traefik is off; its ServiceLB is on and serves Traefik's LoadBalancer Service
-#   - public-ingress.nix: return routing for the public load balancer in front of Traefik
-#     (Traefik itself is a Flux HelmRelease)
+# Single-node k3s server. k3s's bundled Traefik is off; its ServiceLB is on and serves Traefik's
+# LoadBalancer Service (Traefik itself is a Flux HelmRelease). Add-ons, one file each:
 #   - flux.nix: Flux via the Flux Operator, syncing idjoo/infra → clusters/ox
 #
 # kubectl on the host: KUBECONFIG=/etc/rancher/k3s/k3s.yaml (readable by wheel)
@@ -21,9 +18,7 @@ in
 {
   imports = [
     inputs.sops-nix.nixosModules.sops
-    ./tailscale.nix
     ./flux.nix
-    ./public-ingress.nix
   ];
 
   options.modules.k3s = {
