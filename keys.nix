@@ -10,8 +10,8 @@ let
     # Trusted for login on every machine and registered on Gitea, GitHub idjoo and GitLab idjo.
     personal = {
       dragon = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINSqZBcmmAwQzh9z9Qiw4GJLapUAfD7kH0Vw1vGs7EKR idjo@dragon";
-      dog = null;
-      monkey = null;
+      dog = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB25WTlzmxaeqAOBUpLroGt5/kR1JwCRQMArWKC2LbF3 idjo@dog";
+      monkey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKBG4g7F5iyBF0IITnFh0MfHAldzt8C+OKiJgIseC9VQ idjo@monkey";
     };
   };
 in
