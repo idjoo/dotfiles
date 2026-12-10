@@ -44,7 +44,7 @@ in
 
     # Per-device keys, generated here and never copied anywhere:
     #   ~/.ssh/id_ed25519  personal (login everywhere, Gitea, GitHub idjoo, GitLab idjo)
-    #   ~/.ssh/paulsjob    work (GitHub vian-paulsjob only)
+    #   ~/.ssh/id_ed25519_paulsjob  work (GitHub vian-paulsjob only)
     # A key whose comment doesn't name this host was copied from elsewhere (or is the old
     # sops symlink), so it's set aside and replaced. Register new public keys in keys.nix.
     # A service ordered after sops-nix, so a stale sops symlink can't be re-created over
@@ -76,7 +76,7 @@ in
           mkdir -p ${ssh}
           chmod 700 ${ssh}
           gen ${ssh}/id_ed25519 "idjo@${hostName}"
-          gen ${ssh}/paulsjob "paulsjob@${hostName}"
+          gen ${ssh}/id_ed25519_paulsjob "paulsjob@${hostName}"
         ''}";
       };
       Install.WantedBy = [ "default.target" ];
@@ -86,8 +86,7 @@ in
       enable = true;
       keys = [
         "id_ed25519"
-        "paulsjob"
-        "legacy_idjo"
+        "id_ed25519_paulsjob"
       ];
     };
   };

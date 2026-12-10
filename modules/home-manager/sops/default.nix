@@ -4,19 +4,11 @@
   pkgs,
   config,
   rootPath,
-  hostName,
   ...
 }:
 with lib;
 let
   cfg = config.modules.sops;
-
-  identity =
-    {
-      dog = "idjo";
-      dragon = "idjo";
-    }
-    ."${hostName}";
 in
 {
   imports = [
@@ -34,18 +26,6 @@ in
 
       age = {
         keyFile = "${config.xdg.configHome}/sops/age/keys.txt";
-      };
-
-      # Legacy shared SSH key, kept beside the per-device keys until every device's new
-      # key is registered (see keys.nix ssh.legacy). ~/.ssh/id_ed25519 is now per-device.
-      secrets."sshKeys/${identity}/id_ed25519" = {
-        mode = "0600";
-        path = "${config.home.homeDirectory}/.ssh/legacy_idjo";
-      };
-
-      secrets."sshKeys/${identity}/id_ed25519.pub" = {
-        mode = "0644";
-        path = "${config.home.homeDirectory}/.ssh/legacy_idjo.pub";
       };
 
       secrets."serviceAccounts/ai" = {

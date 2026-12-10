@@ -11,13 +11,12 @@ let
   gpg = "${pkgs.gnupg}/bin/gpg";
 
   # Secret keys (from sops) this machine signs with. The personal one holds subkeys only;
-  # its master is offline. `legacy` is the retired 13B5970690A5C692, kept only until the
-  # pass store is migrated to Vaultwarden.
+  # its master is offline.
+  # The retired 13B5970690A5C692 is archived in Vaultwarden, not imported.
   secretKeys = [
     "personal"
     "work"
-  ]
-  ++ optional cfg.legacy "idjo";
+  ];
 
   # Warn before any of my subkeys expires (renewing needs the offline master).
   expiryCheck = pkgs.writeShellScript "gpg-expiry-check" ''
@@ -37,11 +36,6 @@ in
 {
   options.modules.gpg = {
     enable = mkEnableOption "gpg";
-    legacy = mkOption {
-      type = types.bool;
-      default = true;
-      description = "Also import the retired 13B5970690A5C692 key (needed to read the old pass store).";
-    };
     expiryWarning = {
       enable = mkEnableOption "a daily warning before GPG subkeys expire";
       days = mkOption {

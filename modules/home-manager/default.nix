@@ -31,7 +31,6 @@
     ./lazygit
     ./neovim
     ./nh
-    ./password-store
     ./polybar
     ./rofi
     ./ssh

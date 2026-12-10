@@ -96,12 +96,12 @@ in
       enable = true;
       settings."paulsjob.ai" = {
         HostName = "github.com";
-        IdentityFile = "~/.ssh/paulsjob";
+        IdentityFile = "~/.ssh/id_ed25519_paulsjob";
         IdentitiesOnly = true;
       };
       settings."vian.paulsjob.ai" = {
         HostName = "github.com";
-        IdentityFile = "~/.ssh/paulsjob";
+        IdentityFile = "~/.ssh/id_ed25519_paulsjob";
         IdentitiesOnly = true;
       };
     };

@@ -13,17 +13,13 @@ let
       dog = null;
       monkey = null;
     };
-
-    # The old shared key (sops sshKeys/idjo). Set to null once every device above has
-    # its own key registered.
-    legacy = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOWyabW5NL2Ul6e1/FIn/nbx+Dl1GlpBOtNDRhba6YLd vian@idjo.cc";
   };
 in
 {
   inherit ssh;
 
   # What every machine trusts in authorized_keys.
-  authorizedKeys = builtins.filter (k: k != null) (builtins.attrValues ssh.personal ++ [ ssh.legacy ]);
+  authorizedKeys = builtins.filter (k: k != null) (builtins.attrValues ssh.personal);
 
   gpg = {
     # vian@idjo.cc: certify-only master, 2y signing subkey. Public key: keys/personal.asc
