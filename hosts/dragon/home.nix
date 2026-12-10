@@ -56,27 +56,10 @@
     ai.enable = true;
   };
 
-  # Gitea (git.idjo.cc): tea and gt share dragon's personal access token from sops.
-  # tea reads a templated config; gt keeps its own credential store, so a oneshot
-  # logs it in from the same secret after sops-nix has decrypted it.
+  # Gitea (git.idjo.cc): gt (also used by T3 Code) logs in with dragon's personal
+  # access token from sops. gt keeps its own credential store, so a oneshot logs it
+  # in from the secret after sops-nix has decrypted it.
   sops.secrets."apiKeys/giteaDragon" = { };
-  sops.templates."tea-config.yml" = {
-    path = "${config.xdg.configHome}/tea/config.yml";
-    content = builtins.toJSON {
-      logins = [
-        {
-          name = "idjo";
-          url = "https://git.idjo.cc";
-          token = config.sops.placeholder."apiKeys/giteaDragon";
-          default = true;
-          ssh_host = "git.idjo.cc";
-          ssh_key = "${config.home.homeDirectory}/.ssh/id_ed25519";
-          user = "idjo";
-        }
-      ];
-      preferences.editor = false;
-    };
-  };
 
   systemd.user = {
     startServices = "sd-switch";

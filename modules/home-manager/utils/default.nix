@@ -54,7 +54,6 @@ in
         # git
         gh
         gitea-cli # gt, the official Gitea CLI
-        tea # archived Gitea CLI, kept because T3 Code (< 0.1.13) still needs it for PR tools
 
         # cloud/devops
         oci-cli
