@@ -152,11 +152,7 @@
     homeMode = "700";
     # keep user services (e.g. t3code) running without a login session
     linger = true;
-    # SSH authorized keys (public keys are not secret, can be hardcoded)
-    # These correspond to the private keys managed by sops
-    openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOWyabW5NL2Ul6e1/FIn/nbx+Dl1GlpBOtNDRhba6YLd vian@idjo.cc"
-    ];
+    # SSH authorized keys come from keys.nix via modules.ssh.
   };
 
   # Unprivileged guest account for friends: no wheel/docker, can't read other homes.
@@ -183,9 +179,7 @@
   };
 
   # Allow root login for nixos-anywhere initial deployment
-  users.users.root.openssh.authorizedKeys.keys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOWyabW5NL2Ul6e1/FIn/nbx+Dl1GlpBOtNDRhba6YLd vian@idjo.cc"
-  ];
+  users.users.root.openssh.authorizedKeys.keys = (import (rootPath + /keys.nix)).authorizedKeys;
 
   programs = {
     zsh.enable = true;
@@ -194,6 +188,10 @@
   modules = {
     comma.enable = true;
     k3s.enable = true;
+    ssh = {
+      enable = true;
+      askPassword = false;
+    };
     stylix.enable = true;
     tailscale.enable = true;
     utils = {
