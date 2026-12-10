@@ -53,7 +53,7 @@ in
 
         # git
         gh
-        tea # Gitea CLI, used by T3 Code for git.idjo.cc
+        gitea-cli # gt, the official Gitea CLI (tea is archived); used by T3 Code for git.idjo.cc
 
         # cloud/devops
         oci-cli
