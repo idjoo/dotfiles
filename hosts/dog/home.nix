@@ -89,7 +89,10 @@
       enable = true;
       email = "vian@idjo.cc";
     };
-    gpg.enable = true;
+    gpg = {
+      enable = true;
+      expiryWarning.enable = true;
+    };
     lazygit.enable = true;
     password-store.enable = true;
     bitwarden.enable = true;
