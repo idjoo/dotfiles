@@ -42,7 +42,7 @@ let
   ];
 in
 {
-  config = mkIf config.modules.k3s.enable {
+  config = mkIf (config.modules.k3s.enable && config.modules.k3s.role == "server") {
     # Git SSH credentials for the sync, rendered by sops-nix into k3s's auto-deploy manifests.
     sops.secrets."flux/deployKey".sopsFile = rootPath + /secrets/config.yaml;
     sops.templates."flux-deploy-key.yaml" = {
