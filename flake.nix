@@ -99,6 +99,16 @@
           ];
         };
 
+        dragon-tail = nixpkgs.lib.nixosSystem {
+          specialArgs = {
+            inherit inputs outputs rootPath;
+          };
+          modules = [
+            inputs.disko.nixosModules.disko
+            ./hosts/dragon-tail/config.nix
+          ];
+        };
+
         dog = nixpkgs.lib.nixosSystem {
           specialArgs = {
             inherit inputs outputs rootPath;

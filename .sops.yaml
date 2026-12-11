@@ -1,6 +1,14 @@
 keys:
   - &idjo age1k2e5cle465gaw404avc69j7st02234g2wsueuccc4tk5gdhg4d3sgww8q3
+  # Host keys, derived from each host's /etc/ssh/ssh_host_ed25519_key (ssh-to-age).
+  - &dragon-tail age1ns8ne8u6he0lgmlav45htcqqczjurntn4653sdk7vja8hdm9w4lstvqvfg
 creation_rules:
+  # Worker nodes only get their own file, never the personal key or config.yaml.
+  - path_regex: secrets/dragon-tail\.yaml$
+    key_groups:
+      - age:
+          - *idjo
+          - *dragon-tail
   - path_regex: secrets/.*$
     key_groups:
       - age:
