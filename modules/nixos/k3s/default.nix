@@ -60,6 +60,12 @@ in
         # A minor upgrade: never skip one, take a HeatWave backup of the k3s db first, and
         # upgrade dragon before the agents (an agent must never be newer than the server).
         package = pkgs.master.k3s_1_37;
+        # Drop unused images sooner than kubelet's 85%/80% default: dragon's disk is also
+        # its dev workspace and fills up.
+        extraFlags = [
+          "--kubelet-arg=image-gc-high-threshold=75"
+          "--kubelet-arg=image-gc-low-threshold=65"
+        ];
       };
 
       # VXLAN over tailscale0 (a TUN device) breaks with TX checksum offload: ICMP crosses
