@@ -20,6 +20,15 @@ in
       default = !isDragon;
       description = "Send all traffic through dragon's exit node (personal devices). Off for servers.";
     };
+    relayServerPort = mkOption {
+      type = types.nullOr types.port;
+      default = null;
+      description = ''
+        Run a Tailscale peer relay on this UDP port and open it in the firewall.
+        Peers behind hard NAT (dragon) then relay through this node instead of DERP.
+        Needs a tailscale.com/cap/relay grant in the tailnet policy.
+      '';
+    };
   };
   config = mkIf cfg.enable {
     services.tailscale = {
@@ -29,7 +38,12 @@ in
         "--accept-routes"
       ]
       ++ optional isDragon "--advertise-exit-node"
-      ++ optional cfg.useExitNode "--exit-node=${dragonTailscaleIp}";
+      ++ optional cfg.useExitNode "--exit-node=${dragonTailscaleIp}"
+      ++ optional (cfg.relayServerPort != null) "--relay-server-port=${toString cfg.relayServerPort}";
     };
+    # Stay "active" after running, so a switch restarts it when the set flags change
+    # (switch-to-configuration skips oneshots that have already exited).
+    systemd.services.tailscaled-set.serviceConfig.RemainAfterExit = true;
+    networking.firewall.allowedUDPPorts = optional (cfg.relayServerPort != null) cfg.relayServerPort;
   };
 }

@@ -113,6 +113,8 @@
     tailscale = {
       enable = true;
       useExitNode = false;
+      # Public 1:1 IP, so it relays for peers that would otherwise use DERP Singapore.
+      relayServerPort = 40000;
     };
   };
 
