@@ -67,6 +67,18 @@
 
       channel.enable = false;
 
+      # dragon has only the 200 GB Always Free boot volume: keep the store from growing back.
+      # Retention is by count (5 generations per profile, see nix-gc's preStart), not age.
+      gc = {
+        automatic = true;
+        dates = "daily";
+        options = "";
+      };
+      optimise = {
+        automatic = true;
+        dates = [ "daily" ];
+      };
+
       registry = lib.mapAttrs (_: flake: { inherit flake; }) flakeInputs;
       nixPath = lib.mapAttrsToList (n: _: "${n}=flake:${n}") flakeInputs;
     };
@@ -74,7 +86,11 @@
   # Boot configuration for OCI
   boot = {
     loader = {
-      systemd-boot.enable = true;
+      systemd-boot = {
+        enable = true;
+        # Match nix-gc, which keeps 5 system generations.
+        configurationLimit = 5;
+      };
       efi.canTouchEfiVariables = true;
     };
     initrd.availableKernelModules = [
@@ -112,8 +128,74 @@
   };
 
   virtualisation = {
-    docker.enable = true;
+    docker = {
+      enable = true;
+      # Komodo stacks: drop images and build cache no container has used for a week.
+      # Volumes are never pruned.
+      autoPrune = {
+        enable = true;
+        dates = "daily";
+        flags = [
+          "--all"
+          "--filter"
+          "until=24h"
+        ];
+      };
+    };
   };
+
+  # Keep the newest 5 generations of the system and of the user's profiles, then collect.
+  systemd.services.nix-gc.preStart =
+    let
+      home = "/home/${outputs.lib.username}";
+    in
+    ''
+      for p in /nix/var/nix/profiles/system \
+               ${home}/.local/state/nix/profiles/home-manager \
+               ${home}/.local/state/nix/profiles/profile; do
+        [ -e "$p" ] && ${config.nix.package}/bin/nix-env -p "$p" --delete-generations +5 || true
+      done
+    '';
+
+  # Dev workspace: projects untouched for 3 days lose their rebuildable build output
+  # (node_modules, .venv, .next, .direnv, …), then the pnpm store and uv cache drop what nothing uses.
+  systemd.services.dev-workspace-reaper = {
+    description = "Delete build output of stale dev projects";
+    startAt = "daily";
+    environment.PATH = lib.mkForce "/home/${outputs.lib.username}/.nix-profile/bin:/run/current-system/sw/bin";
+    serviceConfig = {
+      Type = "oneshot";
+      User = outputs.lib.username;
+      Nice = 19;
+      IOSchedulingClass = "idle";
+    };
+    script = ''
+      home=/home/${outputs.lib.username}
+      artifacts='-name node_modules -o -name .venv -o -name .next -o -name .turbo -o -name .nuxt -o -name .svelte-kit -o -name .direnv'
+      find "$home/documents" "$home/.t3/worktrees" -xdev \( $artifacts \) -prune -type d -print 2>/dev/null |
+        while read -r dir; do
+          # Judge the whole repo, so a monorepo's apps/*/node_modules go together.
+          proj=$(git -C "$(dirname "$dir")" rev-parse --show-toplevel 2>/dev/null || dirname "$dir")
+          # Fresh if any file outside build output changed in the last 3 days.
+          fresh=$(find "$proj" -xdev \( $artifacts -o -name .git \) -prune -o -type f -mtime -3 -print -quit 2>/dev/null)
+          if [ -z "$fresh" ] && [ -d "$dir" ]; then
+            echo "removing $dir"
+            rm -rf "$dir"
+          fi
+        done
+      pnpm store prune || true
+      uv cache prune || true
+    '';
+  };
+
+  # Disk caps for the 200 GB boot volume.
+  services.journald.settings.Journal.SystemMaxUse = "500M";
+  # Caches nobody touched in 30 days (systemd-tmpfiles-clean runs daily).
+  systemd.tmpfiles.rules = [
+    "e /home/${outputs.lib.username}/.cache - - - 30d"
+    "e /home/${outputs.lib.username}/.bun/install/cache - - - 30d"
+    "e /var/lib/stacks/artex/data/exec-home/.cache - - - 30d"
+  ];
 
   # No host firewall: OCI's security lists and NSGs filter everything reaching the VNICs
   # (infra repo: clouds/oci). Tailnet traffic never passes them and was never filtered here
