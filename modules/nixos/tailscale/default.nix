@@ -15,14 +15,21 @@ in
 {
   options.modules.tailscale = {
     enable = mkEnableOption "tailscale";
+    useExitNode = mkOption {
+      type = types.bool;
+      default = !isDragon;
+      description = "Send all traffic through dragon's exit node (personal devices). Off for servers.";
+    };
   };
   config = mkIf cfg.enable {
     services.tailscale = {
       enable = true;
       useRoutingFeatures = if isDragon then "server" else "client";
-      extraSetFlags =
-        [ "--accept-routes" ]
-        ++ (if isDragon then [ "--advertise-exit-node" ] else [ "--exit-node=${dragonTailscaleIp}" ]);
+      extraSetFlags = [
+        "--accept-routes"
+      ]
+      ++ optional isDragon "--advertise-exit-node"
+      ++ optional cfg.useExitNode "--exit-node=${dragonTailscaleIp}";
     };
   };
 }
