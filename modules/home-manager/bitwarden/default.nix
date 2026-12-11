@@ -21,6 +21,11 @@ in
       default = if pkgs.stdenv.hostPlatform.isDarwin then pkgs.pinentry_mac else pkgs.pinentry-rofi;
       description = "The pinentry program rbw uses. Override on headless hosts.";
     };
+    lockTimeout = mkOption {
+      type = types.ints.positive;
+      default = 8 * 60 * 60;
+      description = "Seconds rbw-agent keeps the vault unlocked before asking for the master password again.";
+    };
   };
   config = mkIf cfg.enable {
     home.packages = [ pkgs.bitwarden-cli ];
@@ -29,7 +34,7 @@ in
       settings = {
         email = cfg.email;
         base_url = "https://vault.idjo.cc/";
-        lock_timeout = 300;
+        lock_timeout = cfg.lockTimeout;
         pinentry = cfg.pinentry;
       };
     };
