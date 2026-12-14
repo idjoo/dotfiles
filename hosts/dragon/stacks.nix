@@ -32,8 +32,6 @@ in
     # app state (owned by the uid each container runs as)
     "d ${stacksDir}/waha 0755 root root -"
     "d ${stacksDir}/whatsapp-vian 0755 ${user} users -"
-    "d ${stacksDir}/bolak-balok 0755 ${user} users -"
-    "d ${stacksDir}/survivor-picker 0755 ${user} users -"
     # artex (now on the ox k3s cluster, hostPath) runs as root; data/ holds dirs owned by its
     # executor uid 10001
     "d ${stacksDir}/artex 0755 root root -"
