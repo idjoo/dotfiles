@@ -1,9 +1,8 @@
-# k3s for the ox cluster. dragon is the only server; workers (named dragon-<attribute>, e.g.
-# dragon-tail) join it as agents over Tailscale, since dragon has no public IP and sits behind
-# OCI's NAT. Flannel's VXLAN therefore runs between Tailscale IPs: the server advertises its
-# Tailscale IP as its external IP (--flannel-external-ip makes flannel use it), and agents use
-# tailscale0 as their flannel interface, which also makes their node IP their Tailscale IP.
-# Pods on agents get MTU 1230 (tailscale0's 1280 minus VXLAN).
+# k3s for the ox cluster: a single node, dragon (server). There are no agents: dragon-tail, the
+# one worker, was removed 2026-12-15 (its VPS is now a plain, non-NixOS Tailscale peer relay).
+# The flannel-over-Tailscale flags below (--node-external-ip, --flannel-external-ip, the VXLAN
+# SNAT and checksum fix) date from then; they are harmless with one node and are kept so k3s
+# on dragon doesn't have to restart to drop them.
 #
 # Server: k3s's bundled Traefik is off; its ServiceLB is on and serves Traefik's
 # LoadBalancer Service (Traefik itself is a Flux HelmRelease). Add-ons, one file each:
@@ -15,9 +14,6 @@
 # K3S_DATASTORE_ENDPOINT. Moved off SQLite 2026-12-10 by copying the kine table row for row;
 # the old /var/lib/rancher/k3s/server/db/state.db is kept but unused. Backups: HeatWave's
 # daily ones (7 days). k3s can't start while HeatWave is unreachable; running pods keep going.
-#
-# Agent: joins with the server's agent token (sops k3s/agentToken in the host's own secrets
-# file, from dragon's /var/lib/rancher/k3s/server/agent-token).
 #
 # kubectl on the server: KUBECONFIG=/etc/rancher/k3s/k3s.yaml (readable by wheel)
 {
@@ -42,23 +38,15 @@ in
 
   options.modules.k3s = {
     enable = mkEnableOption "k3s";
-    role = mkOption {
-      type = types.enum [
-        "server"
-        "agent"
-      ];
-      default = "server";
-    };
   };
 
   config = mkIf cfg.enable (mkMerge [
     {
       services.k3s = {
         enable = true;
-        inherit (cfg) role;
+        role = "server";
         # Latest k3s minor, from nixpkgs master (unstable lags a patch or two behind).
-        # A minor upgrade: never skip one, take a HeatWave backup of the k3s db first, and
-        # upgrade dragon before the agents (an agent must never be newer than the server).
+        # A minor upgrade: never skip one, and take a HeatWave backup of the k3s db first.
         package = pkgs.master.k3s_1_37;
         # Drop unused images sooner than kubelet's 85%/80% default: dragon's disk is also
         # its dev workspace and fills up.
@@ -75,7 +63,7 @@ in
       '';
     }
 
-    (mkIf (cfg.role == "server") {
+    {
       services.k3s = {
         disable = [
           "traefik"
@@ -136,32 +124,6 @@ in
             ExecStop = "${iptables} -t nat -D ${rule}";
           };
         };
-    })
-
-    (mkIf (cfg.role == "agent") {
-      services.k3s = {
-        serverAddr = "https://${dragonTailscaleIp}:6443";
-        tokenFile = config.sops.secrets."k3s/agentToken".path;
-        extraFlags = [
-          "--flannel-iface=tailscale0"
-          # Opt-in only: workloads need a toleration to run on workers, so nothing with a
-          # hostPath or other dragon-only state lands here by accident.
-          "--node-taint=dragon.idjo.cc/worker=true:NoSchedule"
-        ];
-      };
-
-      sops.secrets."k3s/agentToken".restartUnits = [ "k3s.service" ];
-
-      # The node IP comes from tailscale0: wait until it has its 100.x address.
-      systemd.services.k3s = {
-        after = [ "tailscaled.service" ];
-        wants = [ "tailscaled.service" ];
-        preStart = ''
-          until ${pkgs.iproute2}/bin/ip -4 -o addr show dev tailscale0 2>/dev/null | grep -q ' 100\.'; do
-            sleep 2
-          done
-        '';
-      };
-    })
+    }
   ]);
 }
