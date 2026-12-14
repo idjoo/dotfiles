@@ -121,7 +121,7 @@ graph TB
 | Host | Platform | Architecture | Type | Description |
 |------|----------|--------------|------|-------------|
 | **dog** | NixOS | x86_64-linux | Laptop | Personal Linux laptop, herbstluftwm |
-| **dragon** | NixOS | aarch64-linux | Server | OCI ARM cloud VM, Komodo, Tailscale exit node |
+| **dragon** | NixOS | aarch64-linux | Server | OCI ARM cloud VM, ox k3s, Tailscale exit node |
 
 ### Module System
 
@@ -161,7 +161,7 @@ Modules are auto-imported via `outputs.homeManagerModules`, `outputs.nixosModule
 │   │   ├── home.nix       # Home Manager configuration
 │   │   ├── hardware.nix
 │   │   └── disko.nix
-│   └── dragon/            # NixOS cloud VM (Komodo)
+│   └── dragon/            # NixOS cloud VM (ox k3s)
 │
 ├── modules/               # Reusable configuration modules
 │   ├── home-manager/      # Cross-platform user modules (40+)

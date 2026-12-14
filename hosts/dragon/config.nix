@@ -13,7 +13,7 @@
   imports = [
     outputs.nixosModules
     ./disko.nix
-    ./komodo.nix
+    ./stacks.nix
     ./media-backup.nix
     (modulesPath + "/profiles/qemu-guest.nix")
   ];
@@ -130,7 +130,7 @@
   virtualisation = {
     docker = {
       enable = true;
-      # Komodo stacks: drop images and build cache no container has used for a week.
+      # Drop unused Docker objects older than a day.
       # Volumes are never pruned.
       autoPrune = {
         enable = true;
