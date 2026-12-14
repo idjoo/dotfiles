@@ -94,6 +94,7 @@
       expiryWarning.enable = true;
     };
     lazygit.enable = true;
+    k9s.enable = true;
     bitwarden.enable = true;
     ssh.enable = true;
     tmux.enable = true;

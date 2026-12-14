@@ -28,6 +28,7 @@
     ./go
     ./gpg
     ./herbstluftwm
+    ./k9s
     ./lazygit
     ./neovim
     ./nh
