@@ -13,7 +13,7 @@ This repository provides a unified, declarative configuration system for managin
 
 - **2 machines** on NixOS (x86_64 Linux laptop, aarch64 cloud VM)
 - **60+ reusable modules** with consistent enable patterns
-- **AI tooling** (Claude Code, Codex, T3 Code, Antigravity CLI, OpenCode)
+- **AI tooling** (Claude Code, Codex, T3 Code, Antigravity CLI, Command Code)
 - **Development environment** (Neovim with 30+ plugins, tmux, git workflows)
 - **Secret management** via SOPS with age encryption
 - **System theming** via Stylix with base16 color schemes
@@ -188,7 +188,7 @@ Modules are auto-imported via `outputs.homeManagerModules`, `outputs.nixosModule
 
 ### AI & Development Tooling
 
-- **AI CLIs**: Claude Code, Codex, T3 Code, Antigravity CLI and OpenCode installed via `modules.ai` (configs managed by hand)
+- **AI CLIs**: Claude Code, Codex, T3 Code, Antigravity CLI and Command Code installed via `modules.ai` (configs managed by hand)
 - **Neovim**: Nixvim-managed editor with 30+ plugins (LSP, Treesitter, Telescope, etc.)
 
 ### Cross-Platform Abstractions

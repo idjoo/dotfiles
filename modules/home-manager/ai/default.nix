@@ -58,13 +58,14 @@ in
   ];
 
   options.modules.ai = {
-    enable = mkEnableOption "AI CLIs (claude-code, codex, dsh, t3code, antigravity-cli, antigravity-acp, skills, qmd)";
+    enable = mkEnableOption "AI CLIs (claude-code, codex, command-code, dsh, t3code, antigravity-cli, antigravity-acp, skills, qmd)";
   };
 
   config = mkIf cfg.enable {
     home.packages = [
       pkgs.llm-agents.claude-code
       pkgs.llm-agents.codex
+      pkgs.llm-agents.command-code
       pkgs.llm-agents.dsh
       t3code
       pkgs.llm-agents.antigravity-cli
