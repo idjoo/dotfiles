@@ -251,18 +251,26 @@
   hardware.bluetooth.enable = true;
   services.blueman.enable = true;
 
-  # IPU6 webcam (Alder Lake + OV2740) works with no extra setup: the in-tree
-  # intel-ipu6 driver, libcamera's software ISP and PipeWire's libcamera
-  # plugin offer it to apps. The driver also exposes 32 raw /dev/video* nodes
-  # that apps can't use; hide them so camera pickers list only the real one.
+  # IPU6 webcam (Alder Lake + OV2740): the in-tree intel-ipu6 driver,
+  # libcamera's software ISP and PipeWire's libcamera plugin offer it to apps.
+  # The driver also exposes 32 raw /dev/video* nodes that apps can't use; hide
+  # them so camera pickers list only the real one. Match device.product.name:
+  # WirePlumber runs device rules before api.v4l2.cap.* is populated.
   services.pipewire.wireplumber.extraConfig."50-hide-ipu6-raw" = {
     "monitor.v4l2.rules" = [
       {
-        matches = [ { "api.v4l2.cap.driver" = "isys"; } ];
+        matches = [ { "device.product.name" = "ipu6"; } ];
         actions.update-props."device.disabled" = true;
       }
     ];
   };
+
+  # LJCA + IPU6 lose sensor/firmware state across S4 resume; rebuild the
+  # affected in-tree drivers with the resume fixes so the camera survives
+  # suspend-then-hibernate (see ./ipu6-resume-fix).
+  boot.extraModulePackages = [
+    (config.boot.kernelPackages.callPackage ./ipu6-resume-fix { })
+  ];
 
   # VA-API for the Alder Lake iGPU. This is video decode/encode only -- it is
   # not a rendering driver, so it does nothing for game framerates (Vulkan
