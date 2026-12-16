@@ -106,15 +106,15 @@ in
 
     home.shellAliases = {
       co = "codex";
-      ccp = "CLAUDE_CONFIG_DIR=$HOME/.claude-paulsjob claude";
-      ccpj = "CLAUDE_CONFIG_DIR=$HOME/.claude-pj claude";
+      cc = "claude";
+      ccq = "CLAUDE_CONFIG_DIR=$HOME/.claude-qa claude";
     };
 
     home.file =
       builtins.listToAttrs (
         map
           (name: {
-            name = ".claude-pj/${name}";
+            name = ".claude-qa/${name}";
             value.source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.claude/${name}";
           })
           [
@@ -129,8 +129,8 @@ in
 
     # Claude writes settings atomically next to the symlink target. A direct
     # link avoids making it create temporary files in the read-only Nix store.
-    home.activation.claudePjSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-      settings=${lib.escapeShellArg "${config.home.homeDirectory}/.claude-pj/settings.json"}
+    home.activation.claudeQaSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      settings=${lib.escapeShellArg "${config.home.homeDirectory}/.claude-qa/settings.json"}
       if [ ! -e "$settings" ] && [ ! -L "$settings" ]; then
         run mkdir -p "$(dirname "$settings")"
         run ln -s ${lib.escapeShellArg "${config.home.homeDirectory}/.claude/settings.json"} "$settings"
