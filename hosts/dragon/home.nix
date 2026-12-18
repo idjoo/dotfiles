@@ -53,32 +53,13 @@
     zoxide.enable = true;
     zsh.enable = true;
     ai.enable = true;
-  };
-
-  # Gitea (git.idjo.cc): gt (also used by T3 Code) logs in with dragon's personal
-  # access token from sops. gt keeps its own credential store, so a oneshot logs it
-  # in from the secret after sops-nix has decrypted it.
-  sops.secrets."apiKeys/giteaDragon" = { };
-
-  systemd.user = {
-    startServices = "sd-switch";
-    services.gt-login = {
-      Unit = {
-        Description = "Log gt in to git.idjo.cc with the sops token";
-        After = [ "sops-nix.service" ];
-        Requires = [ "sops-nix.service" ];
-        X-Restart-Triggers = [ (builtins.hashFile "sha256" config.sops.defaultSopsFile) ];
-      };
-      Service = {
-        Type = "oneshot";
-        ExecStart = "${pkgs.writeShellScript "gt-login" ''
-          ${pkgs.gitea-cli}/bin/gt auth login --host https://git.idjo.cc --with-token \
-            --credential-store file --yes < ${config.sops.secrets."apiKeys/giteaDragon".path}
-        ''}";
-      };
-      Install.WantedBy = [ "default.target" ];
+    gt = {
+      enable = true;
+      tokenSecret = "apiKeys/giteaDragon";
     };
   };
+
+  systemd.user.startServices = "sd-switch";
 
   home.stateVersion = "23.11";
 }

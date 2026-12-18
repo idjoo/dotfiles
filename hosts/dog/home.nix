@@ -103,6 +103,10 @@
     zoxide.enable = true;
     atuin.enable = true;
     sops.enable = true;
+    gt = {
+      enable = true;
+      tokenSecret = "apiKeys/giteaDog";
+    };
 
     ai = {
       enable = true;

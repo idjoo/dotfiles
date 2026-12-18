@@ -27,6 +27,7 @@
     ./git
     ./go
     ./gpg
+    ./gt
     ./herbstluftwm
     ./k9s
     ./lazygit
