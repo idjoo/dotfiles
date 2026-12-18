@@ -289,6 +289,7 @@
     stylix.enable = true;
     tailscale.enable = true;
     keyd.enable = true;
+    net-merge.enable = true;
     utils = {
       enable = true;
       gui.enable = true;
