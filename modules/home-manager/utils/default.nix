@@ -69,6 +69,7 @@ in
         upscayl
         zapzap
         pear-desktop
+        rusty-teams
       ];
   };
 }
