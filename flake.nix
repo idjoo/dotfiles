@@ -43,6 +43,11 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    net-merge = {
+      url = "github:net-merge/net-merge";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

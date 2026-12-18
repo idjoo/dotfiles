@@ -6,6 +6,7 @@
     ./comma
     ./gaming
     ./k3s
+    ./net-merge
     ./nix
     ./pipewire
     ./ssh
