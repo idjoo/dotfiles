@@ -52,7 +52,16 @@ in
         uv
 
         # git
-        gh
+        (symlinkJoin {
+          name = "gh-with-t3-accounts";
+          paths = [ gh ];
+          postBuild = ''
+            rm "$out/bin/gh"
+            ln -s ${writeShellScript "gh" ''
+              exec ${python3}/bin/python3 -I ${./gh-router.py} ${gh}/bin/gh ${git}/bin/git "$@"
+            ''} "$out/bin/gh"
+          '';
+        })
         gitea-cli # gt, the official Gitea CLI
 
         # cloud/devops
