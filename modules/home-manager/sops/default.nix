@@ -27,14 +27,6 @@ in
       age = {
         keyFile = "${config.xdg.configHome}/sops/age/keys.txt";
       };
-
-      secrets."serviceAccounts/ai" = {
-        mode = "0600";
-      };
-
-      secrets."serviceAccounts/ai.bak" = {
-        mode = "0600";
-      };
     };
 
     # Fix sops-nix LaunchAgent on macOS: include both nix-provided getconf and

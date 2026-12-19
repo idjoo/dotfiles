@@ -8,7 +8,7 @@
 let
   user = "idjo";
   stacksDir = "/var/lib/stacks";
-  stackSecrets = [ "whatsapp-vian" "media" "homepage" "tracearr" ];
+  stackSecrets = [ "whatsapp-vian" ];
 in
 {
   imports = [ inputs.sops-nix.nixosModules.sops ];
