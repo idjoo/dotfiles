@@ -1,0 +1,13 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "local>idjo/infra:renovate-base"
+  ],
+  "nix": {
+    "enabled": true
+  },
+  "ignorePaths": [
+    "**/*.sops.*",
+    "**/secrets/**"
+  ]
+}
