@@ -4,7 +4,6 @@
   pkgs,
   config,
   lib,
-  rootPath,
   ...
 }:
 {
@@ -26,7 +25,7 @@
     ];
 
     config = {
-      allowUnfreePredicate = (pkg: true);
+      allowUnfree = true;
     };
   };
 

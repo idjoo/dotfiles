@@ -1,14 +1,15 @@
 {
-  description = "";
+  description = "NixOS and Home Manager for dog and dragon";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-25.05";
-    # Only for packages that must be newer than nixos-unstable (k3s on dragon).
-    nixpkgs-master.url = "github:nixos/nixpkgs/master";
+    nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.11";
 
     nur.url = "github:nix-community/NUR";
-    systems.url = "github:nix-systems/default";
+    treefmt-nix = {
+      url = "github:numtide/treefmt-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     home-manager = {
       url = "github:nix-community/home-manager";
@@ -54,31 +55,36 @@
     {
       self,
       nixpkgs,
-      systems,
+      treefmt-nix,
       ...
     }@inputs:
     let
       inherit (self) outputs;
 
-      lib = nixpkgs.lib;
-      pkgsFor = lib.genAttrs (import systems) (
+      inherit (nixpkgs) lib;
+      hosts = {
+        dog = "x86_64-linux";
+        dragon = "aarch64-linux";
+      };
+      systems = lib.unique (builtins.attrValues hosts);
+      pkgsFor = lib.genAttrs systems (
         system:
         import nixpkgs {
           inherit system;
           config = {
             allowUnfree = true;
-            allowUnfreePredicate = (pkg: true);
           };
           overlays = [
-            (import ./overlays { inherit inputs; }).additions
-            (import ./overlays { inherit inputs; }).modifications
-            (import ./overlays { inherit inputs; }).stable-packages
-            (import ./overlays { inherit inputs; }).llm-agents
-            (import ./overlays { inherit inputs; }).nur
+            self.overlays.additions
+            self.overlays.modifications
+            self.overlays.stable-packages
+            self.overlays.llm-agents
+            self.overlays.nur
           ];
         }
       );
-      forEachSystem = f: lib.genAttrs (import systems) (system: f pkgsFor.${system});
+      forEachSystem = f: lib.genAttrs systems (system: f pkgsFor.${system});
+      formatting = forEachSystem (pkgs: treefmt-nix.lib.evalModule pkgs ./treefmt.nix);
       rootPath = ./.;
     in
     {
@@ -87,59 +93,57 @@
       };
 
       packages = forEachSystem (pkgs: import ./pkgs pkgs);
-      formatter = forEachSystem (pkgs: pkgs.nixfmt);
+      formatter = lib.mapAttrs (_: fmt: fmt.config.build.wrapper) formatting;
       overlays = import ./overlays { inherit inputs; };
 
       nixosModules = import ./modules/nixos;
       homeModules.imports = [ ./modules/home-manager ];
 
-      nixosConfigurations = {
-        dragon = nixpkgs.lib.nixosSystem {
-          specialArgs = {
-            inherit inputs outputs rootPath;
-          };
+      nixosConfigurations = lib.mapAttrs (
+        hostName: _:
+        lib.nixosSystem {
+          specialArgs = { inherit inputs outputs rootPath; };
           modules = [
             inputs.disko.nixosModules.disko
-            ./hosts/dragon/config.nix
+            (./hosts + "/${hostName}/config.nix")
           ];
-        };
+        }
+      ) hosts;
 
-        dog = nixpkgs.lib.nixosSystem {
-          specialArgs = {
-            inherit inputs outputs rootPath;
-          };
-          modules = [
-            inputs.disko.nixosModules.disko
-            ./hosts/dog/config.nix
-          ];
-        };
-      };
+      homeConfigurations = lib.mapAttrs' (
+        hostName: system:
+        lib.nameValuePair "${self.lib.username}@${hostName}" (
+          inputs.home-manager.lib.homeManagerConfiguration {
+            pkgs = pkgsFor.${system};
+            extraSpecialArgs = {
+              inherit
+                inputs
+                outputs
+                rootPath
+                hostName
+                ;
+            };
+            modules = [ (./hosts + "/${hostName}/home.nix") ];
+          }
+        )
+      ) hosts;
 
-      # Standalone Home Manager configurations for `nh home switch`
-      homeConfigurations = {
-        # NixOS hosts (Linux)
-        "idjo@dragon" = inputs.home-manager.lib.homeManagerConfiguration {
-          pkgs = pkgsFor.aarch64-linux;
-          extraSpecialArgs = {
-            inherit inputs outputs rootPath;
-            hostName = "dragon";
-          };
-          modules = [
-            ./hosts/dragon/home.nix
-          ];
-        };
-
-        "idjo@dog" = inputs.home-manager.lib.homeManagerConfiguration {
-          pkgs = pkgsFor.x86_64-linux;
-          extraSpecialArgs = {
-            inherit inputs outputs rootPath;
-            hostName = "dog";
-          };
-          modules = [
-            ./hosts/dog/home.nix
-          ];
-        };
-
-      };
+      checks = lib.mapAttrs (
+        system: fmt:
+        let
+          names = builtins.attrNames (lib.filterAttrs (_: platform: platform == system) hosts);
+        in
+        {
+          formatting = fmt.config.build.check self;
+        }
+        // lib.genAttrs names (name: self.nixosConfigurations.${name}.config.system.build.toplevel)
+        // lib.listToAttrs (
+          map (
+            name:
+            lib.nameValuePair "${name}-home"
+              self.homeConfigurations."${self.lib.username}@${name}".activationPackage
+          ) names
+        )
+      ) formatting;
     };
 }

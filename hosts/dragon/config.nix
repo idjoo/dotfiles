@@ -1,11 +1,9 @@
 # Dragon - OCI ARM cloud VM configuration
 {
-  inputs,
   outputs,
   lib,
   config,
   pkgs,
-  rootPath,
   modulesPath,
   ...
 }:
@@ -24,7 +22,6 @@
       outputs.overlays.additions
       outputs.overlays.modifications
       outputs.overlays.stable-packages
-      outputs.overlays.master-packages
       outputs.overlays.llm-agents
     ];
 
@@ -33,53 +30,20 @@
     };
   };
 
-  nix =
-    let
-      flakeInputs = lib.filterAttrs (_: lib.isType "flake") inputs;
-    in
-    {
-      settings = {
-
-        substituters = [
-          "https://cache.nixos.org"
-          "https://nix-community.cachix.org"
-          "https://cache.numtide.com"
-        ];
-
-        trusted-public-keys = [
-          "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
-          "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
-          "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
-        ];
-
-        experimental-features = [
-          "nix-command"
-          "flakes"
-        ];
-
-        flake-registry = "";
-
-        # Workaround for https://github.com/NixOS/nix/issues/9574
-        nix-path = config.nix.nixPath;
-      };
-
-      channel.enable = false;
-
-      # dragon has only the 200 GB Always Free boot volume: keep the store from growing back.
-      # Retention is by count (5 generations per profile, see nix-gc's preStart), not age.
-      gc = {
-        automatic = true;
-        dates = "daily";
-        options = "";
-      };
-      optimise = {
-        automatic = true;
-        dates = [ "daily" ];
-      };
-
-      registry = lib.mapAttrs (_: flake: { inherit flake; }) flakeInputs;
-      nixPath = lib.mapAttrsToList (n: _: "${n}=flake:${n}") flakeInputs;
+  nix = {
+    # Dragon has only the 200 GB Always Free boot volume.
+    # Retention is by count (5 generations per profile, see nix-gc's preStart), not age.
+    gc = {
+      automatic = true;
+      dates = "daily";
+      options = "";
     };
+    optimise = {
+      automatic = true;
+      dates = [ "daily" ];
+    };
+
+  };
 
   # Boot configuration for OCI
   boot = {
@@ -263,6 +227,7 @@
   };
 
   modules = {
+    nix.enable = true;
     comma.enable = true;
     k3s.enable = true;
     ssh = {

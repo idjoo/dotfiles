@@ -45,9 +45,8 @@ in
       services.k3s = {
         enable = true;
         role = "server";
-        # Latest k3s minor, from nixpkgs master (unstable lags a patch or two behind).
         # A minor upgrade: never skip one, and take a HeatWave backup of the k3s db first.
-        package = pkgs.master.k3s_1_37;
+        package = pkgs.k3s_1_37;
         # Drop unused images sooner than kubelet's 85%/80% default: dragon's disk is also
         # its dev workspace and fills up.
         extraFlags = [
