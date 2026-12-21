@@ -1,325 +1,70 @@
-# Nix Dotfiles
+# Nix dotfiles
 
-![Nix](https://img.shields.io/badge/Nix-Flakes-5277C3?logo=nixos&logoColor=white)
-![Platforms](https://img.shields.io/badge/Platforms-NixOS-blue)
-![Hosts](https://img.shields.io/badge/Hosts-2-green)
-![Modules](https://img.shields.io/badge/Modules-60%2B-orange)
+[flake.nix](flake.nix) builds two NixOS systems and two standalone Home Manager profiles for `idjo`. Each can be updated independently.
 
-A comprehensive Nix flake-based dotfiles repository managing system configurations on **NixOS**, plus Home Manager user environments (nix-darwin modules are also maintained).
+| Host | Platform | Role | Disko target |
+| --- | --- | --- | --- |
+| [dog](hosts/dog) | x86_64-linux | Laptop running herbstluftwm | /dev/nvme0n1 |
+| [dragon](hosts/dragon) | aarch64-linux | OCI VM running K3s and Docker | /dev/sda |
 
-## Overview
+[Monkey](hosts/monkey/bootstrap.sh) has a separate Termux bootstrap script.
 
-This repository provides a unified, declarative configuration system for managing:
+## Everyday use
 
-- **2 machines** on NixOS (x86_64 Linux laptop, aarch64 cloud VM)
-- **60+ reusable modules** with consistent enable patterns
-- **AI tooling** (Claude Code, Codex, T3 Code, Antigravity CLI, Command Code)
-- **Development environment** (Neovim with 30+ plugins, tmux, git workflows)
-- **Secret management** via SOPS with age encryption
-- **System theming** via Stylix with base16 color schemes
+Run these commands on the target machine. The hostname selects the system, and Home Manager uses `idjo@<hostname>`.
 
-## Quick Start
-
-### Prerequisites
-
-- [Nix](https://nixos.org/download.html) with flakes enabled
-- Git
-
-### Installation
-
-```bash
-# Clone the repository
-git clone https://git.idjo.cc/idjo/dotfiles ~/dotfiles   # mirrored to github.com/idjoo/dotfiles
+```sh
 cd ~/dotfiles
-
-# Apply configuration based on your platform
-nh home switch ~/dotfiles           # Home Manager only
-nh os switch ~/dotfiles              # NixOS (Linux)
-nh darwin switch ~/dotfiles         # macOS
+nh os switch .
+nh home switch .
 ```
 
-### Common Commands
+To review changes before activation, use `nh os build .` or `nh home build .`. Make new files visible to Git with `git add -N <path>` before evaluating the flake.
 
-```bash
-# Rebuild system configurations
-nh home switch ~/dotfiles           # Home Manager only
-nh os switch ~/dotfiles              # NixOS (Linux)
-nh darwin switch ~/dotfiles         # macOS
+## First installation
 
-# Format Nix files
-nix fmt
+1. Boot a NixOS installer for the machine's architecture. Clone the repository with `git clone https://git.idjo.cc/idjo/dotfiles` and enter the checkout.
+2. Check the host's hardware configuration and compare its Disko target with `lsblk`. **Partitioning with Disko erases the selected disk.** On a fresh disk, use the [Disko installation guide](https://github.com/nix-community/disko/blob/master/docs/quickstart.md) with the chosen host's `disko.nix`. Confirm that root and EFI are mounted under `/mnt`.
+3. Restore the age identity from secure storage to `/mnt/home/idjo/.config/sops/age/keys.txt`. Set the file mode to 0600 and ensure the installed user owns the directory and key before boot. Dragon needs this identity for system secrets as well as Home Manager. Recipient rules live in [.sops.yaml](.sops.yaml). Never commit the private identity.
+4. Set `host=dog` or `host=dragon`, then run `nixos-install --flake ".#$host"`. Set the admin password with `nixos-enter --root /mnt -c 'passwd idjo'`. Confirm the operator's public key is in [keys.nix](keys.nix) and keep console access until SSH and sudo work.
+5. Reboot, log in as `idjo`, and clone the repository into `~/dotfiles`. From that checkout run `nix build --no-link --print-out-paths ".#homeConfigurations.idjo@$(hostname).activationPackage"` and run the printed path's `activate` script. Subsequent updates can use nh.
 
-# Update all flake inputs
-nix flake update
+## Package updates
 
-# Update specific input
+Use `pkgs.<name>` from nixos-unstable by default. If a package breaks, select `pkgs.stable.<name>` from NixOS 26.11 in the affected module and record why. The stable overlay is available to both systems and both home profiles.
+
+```sh
 nix flake update nixpkgs
-
-# Stage new files (required before rebuild)
-git add <new-files>
+nix flake update nixpkgs-stable
+git diff -- flake.lock
+nix eval --raw .#nixosConfigurations.dragon.config.services.k3s.package.version
 ```
 
-## Architecture
+Compare the proposed K3s version with `k3s --version` on Dragon. Avoid downgrades and skipped minor releases. Check HeatWave recovery options before upgrading the cluster. Keep existing state versions when updating inputs.
 
-```mermaid
-graph TB
-    subgraph "Flake Entry Point"
-        FLAKE[flake.nix<br/>Entry Point & Orchestration]
-    end
+## Validation
 
-    subgraph "Inputs"
-        NP[nixpkgs]
-        HM[home-manager]
-        ND[nix-darwin]
-        ST[stylix]
-        NV[nixvim]
-    end
-
-    subgraph "Outputs"
-        NC[nixosConfigurations]
-        HC[homeConfigurations]
-    end
-
-    subgraph "hosts/"
-        DOG[dog<br/>Personal Linux Laptop]
-        DRAGON[dragon<br/>ARM Cloud VM]
-    end
-
-    subgraph "modules/"
-        NIXOS[nixos/]
-        DARWIN[darwin/]
-        HOMEMGR[home-manager/]
-    end
-
-    subgraph "overlays/"
-        ADD[additions]
-        MOD[modifications]
-        STABLE[stable-packages]
-    end
-
-    subgraph "pkgs/"
-        CUSTOM[Custom Packages]
-    end
-
-    NP --> FLAKE
-    HM --> FLAKE
-    ND --> FLAKE
-    ST --> FLAKE
-    NV --> FLAKE
-
-    FLAKE --> NC
-    FLAKE --> HC
-
-    NC --> DOG
-    NC --> DRAGON
-    HC --> DOG
-    HC --> DRAGON
+```sh
+nix fmt
+nix flake check --all-systems --no-build --no-update-lock-file
+system=$(nix eval --impure --raw --expr builtins.currentSystem)
+nix build --no-link ".#checks.$system.formatting"
 ```
 
-### Host Matrix
+[Woodpecker](.woodpecker/checks.yaml) evaluates the system and home derivations on both architectures and runs the formatting check on its runner. [Treefmt](treefmt.nix) runs nixfmt, deadnix, statix and ShellCheck. Review the diff after automatic fixes. Run `nix flake check` on each native architecture to build its checks.
 
-| Host | Platform | Architecture | Type | Description |
-|------|----------|--------------|------|-------------|
-| **dog** | NixOS | x86_64-linux | Laptop | Personal Linux laptop, herbstluftwm |
-| **dragon** | NixOS | aarch64-linux | Server | OCI ARM cloud VM, ox k3s, Tailscale exit node |
+## Operations and recovery
 
-### Module System
+- SSH accepts user keys. Root SSH is disabled. Use `idjo` and sudo. Only root needs Nix daemon trust. Keep a console open and verify a second login and `sudo -v` when changing remote access.
+- On Dragon the infra repository owns OCI network rules and Tailscale policy. See `clouds/oci` and `tailscale/policy.hujson` there. The host firewall stays disabled. Dragon retains five system generations and prunes profiles daily.
+- To roll back NixOS, select an earlier boot entry or run `sudo nixos-rebuild switch --rollback`. To roll back Home Manager, run `home-manager generations` and execute the selected generation's `activate` script. Reconcile the checkout before switching again.
+- If secrets fail, check the age key location, permissions and recipients before restarting affected services. System rollback cannot restore application data. Dragon has no scheduled media backup in this repository.
 
-All modules follow a consistent enable pattern:
+## Extending the configuration
 
-```nix
-# In host configuration (e.g., hosts/dog/home.nix)
-modules = {
-  neovim.enable = true;
-  zsh.enable = true;
-  tmux.enable = true;
-  git = {
-    enable = true;
-    email = "your@email.com";
-  };
-  utils = {
-    enable = true;
-    cli.enable = true;
-    gui.enable = true;
-  };
-};
-```
+Add a host and architecture to `hosts` in [flake.nix](flake.nix) and create its `hosts/<name>/config.nix` and `home.nix`. Import its disk and hardware definitions from the system configuration. The flake derives system, home and check outputs from the host list.
 
-Modules are auto-imported via `outputs.homeManagerModules`, `outputs.nixosModules`, or `outputs.darwinModules`.
-
-## Directory Structure
-
-```
-├── flake.nix              # Entry point: inputs, outputs, host definitions
-├── flake.lock             # Locked dependency versions
-├── CLAUDE.md              # Claude Code agent instructions
-├── README.md              # This file
-│
-├── hosts/                 # Per-machine configurations
-│   ├── dog/               # NixOS laptop
-│   │   ├── config.nix     # System configuration
-│   │   ├── home.nix       # Home Manager configuration
-│   │   ├── hardware.nix
-│   │   └── disko.nix
-│   └── dragon/            # NixOS cloud VM (ox k3s)
-│
-├── modules/               # Reusable configuration modules
-│   ├── home-manager/      # Cross-platform user modules (40+)
-│   │   ├── ai/            # AI CLIs (claude-code, codex, t3code, …)
-│   │   ├── neovim/        # Nixvim configuration (30+ plugins)
-│   │   ├── zsh/           # Shell configuration
-│   │   ├── tmux/          # Terminal multiplexer
-│   │   └── ...
-│   ├── nixos/             # Linux-specific system modules
-│   └── darwin/            # macOS-specific system modules
-│
-├── overlays/              # Package overlays
-│   └── default.nix        # additions, modifications, stable-packages
-│
-├── pkgs/                  # Custom package definitions
-│   ├── dank-mono-nerdfont/
-│   └── ...
-│
-└── secrets/               # SOPS-encrypted secrets
-    └── config.yaml
-```
-
-## Key Features
-
-### AI & Development Tooling
-
-- **AI CLIs**: Claude Code, Codex, T3 Code, Antigravity CLI and Command Code installed via `modules.ai` (configs managed by hand)
-- **Neovim**: Nixvim-managed editor with 30+ plugins (LSP, Treesitter, Telescope, etc.)
-
-### Cross-Platform Abstractions
-
-Modules automatically adapt to the platform:
-
-```nix
-# Example: tmux prefix key adapts to platform
-prefix = if pkgs.stdenv.isDarwin then "ƒ" else "M-f";
-
-# Example: Playwright browser path
-executablePath = if pkgs.stdenv.isDarwin
-  then ".../chrome-mac-arm64/..."
-  else ".../chrome-linux/chrome";
-```
-
-### Secret Management
-
-SOPS with age encryption for managing secrets:
-
-```nix
-# Per-host SSH key selection
-sshKey = {
-  dog = "idjo";
-  dragon = "idjo";
-}."${hostName}";
-```
-
-### Theming
-
-Stylix-based system-wide theming with Catppuccin Frappe:
-
-- Consistent colors across terminal, Neovim, and GUI apps
-- Base16 color scheme integration
-- Custom font configuration (DejaVu, RobotoMono, Noto Emoji)
-
-## Module Categories
-
-### Home Manager Modules (Cross-Platform)
-
-| Category | Modules |
-|----------|---------|
-| **AI** | ai, playwright |
-| **Editors** | neovim (nixvim) |
-| **Shells** | zsh, nushell |
-| **Terminals** | ghostty, wezterm, urxvt |
-| **Browsers** | firefox, zen-browser, qutebrowser |
-| **Git** | git, lazygit |
-| **Utils** | atuin, btop, direnv, eza, fzf, zoxide |
-| **Security** | gpg, password-store, sops, ssh |
-| **Desktop** | herbstluftwm, polybar, dunst, rofi, cava, flameshot |
-| **Theming** | stylix |
-
-### NixOS Modules (Linux)
-
-| Module | Description |
-|--------|-------------|
-| nix | Flake settings, substituters |
-| nh | Nix helper rebuild tool |
-| tailscale | VPN networking |
-| pipewire | Audio system |
-| xremap | Keyboard remapping |
-| sops | System-level secrets |
-
-### Darwin Modules (macOS)
-
-| Module | Description |
-|--------|-------------|
-| aerospace | Tiling window manager |
-| homebrew | Cask/formula management |
-| podman | Container runtime |
-| tailscale | VPN networking |
-
-## Adding a New Host
-
-1. Create host directory:
-   ```bash
-   mkdir -p hosts/newhost
-   ```
-
-2. Create system configuration (`hosts/newhost/config.nix`):
-   ```nix
-   { inputs, outputs, ... }:
-   {
-     imports = [ outputs.nixosModules ];  # or darwinModules
-
-     modules = {
-       nix.enable = true;
-       nh.enable = true;
-       # ... other system modules
-     };
-   }
-   ```
-
-3. Create home configuration (`hosts/newhost/home.nix`):
-   ```nix
-   { outputs, ... }:
-   {
-     imports = [ outputs.homeManagerModules ];
-
-     home.username = outputs.username;
-
-     modules = {
-       neovim.enable = true;
-       zsh.enable = true;
-       # ... other modules
-     };
-
-     home.stateVersion = "24.05";
-   }
-   ```
-
-4. Add to `flake.nix`:
-   ```nix
-   nixosConfigurations.newhost = nixpkgs.lib.nixosSystem {
-     specialArgs = { inherit inputs outputs rootPath; };
-     modules = [ ./hosts/newhost/config.nix ];
-   };
-
-   homeConfigurations."idjo@newhost" = inputs.home-manager.lib.homeManagerConfiguration {
-     pkgs = pkgsFor.x86_64-linux;
-     extraSpecialArgs = { inherit inputs outputs rootPath; hostName = "newhost"; };
-     modules = [ ./hosts/newhost/home.nix ];
-   };
-   ```
-
-5. Stage and build:
-   ```bash
-   git add hosts/newhost
-   nh os switch  # or nh home switch ~/dotfiles
-   ```
+Shared [Nix settings](modules/nixos/nix/default.nix) allow per-host garbage collection overrides. [Theme values](modules/shared/theme.nix) feed both Stylix modules. Local packages live in [pkgs](pkgs) and overrides in [overlays](overlays).
 
 ## Creating a New Module
 
@@ -355,35 +100,4 @@ Stylix-based system-wide theming with Catppuccin Frappe:
    modules.mymodule.enable = true;
    ```
 
-## Overlays
-
-Three overlay types are available:
-
-| Overlay | Purpose | Usage |
-|---------|---------|-------|
-| `additions` | Custom packages from `pkgs/` | `pkgs.mypackage` |
-| `modifications` | Patched upstream packages | Override existing |
-| `stable-packages` | Stable channel packages | `pkgs.stable.package` |
-
-## Documentation
-
-- **[CLAUDE.md](./CLAUDE.md)** - Instructions for Claude Code agents
-
-### Man Pages
-
-```bash
-man configuration.nix         # NixOS options
-man darwin-configuration.nix  # macOS options
-man home-configuration.nix    # Home Manager options
-man nixvim                    # Nixvim options
-```
-
-## License
-
-MIT License - See [LICENSE](./LICENSE) for details.
-
----
-
-**Username**: Defined globally as `outputs.username = "idjo"`
-
-**Important**: New files must be `git add`ed before Nix commands can see them (flake restriction).
+Licensed under the [MIT License](LICENSE).
