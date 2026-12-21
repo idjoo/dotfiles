@@ -4,7 +4,14 @@
     "local>idjo/infra:renovate-base"
   ],
   "nix": {
-    "enabled": true
+    "enabled": true,
+    "lockFileMaintenance": {
+      "enabled": true,
+      "schedule": [
+        "before 6am on monday"
+      ],
+      "dependencyDashboardApproval": true
+    }
   },
   "ignorePaths": [
     "**/*.sops.*",
