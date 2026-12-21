@@ -15,7 +15,8 @@
 # the old /var/lib/rancher/k3s/server/db/state.db is kept but unused. Backups: HeatWave's
 # daily ones (7 days). k3s can't start while HeatWave is unreachable; running pods keep going.
 #
-# kubectl on the server: KUBECONFIG=/etc/rancher/k3s/k3s.yaml (readable by wheel)
+# kubectl: ~/.kube/config (the default) holds two contexts, ox (this cluster, copied from
+# /etc/rancher/k3s/k3s.yaml, which is readable by wheel) and oracle (paul-oracle, static admin token).
 {
   inputs,
   pkgs,
@@ -98,8 +99,6 @@ in
         kubernetes-helm
         k9s
       ];
-
-      environment.variables.KUBECONFIG = "/etc/rancher/k3s/k3s.yaml";
 
       # dragon's flannel.1 sits on enp0s6, so its VXLAN leaves with source 10.0.0.86; routed
       # into tailscale0, peers drop it because it isn't dragon's Tailscale IP. Rewrite it.
