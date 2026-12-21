@@ -2,6 +2,7 @@
 {
   pkgs,
   outputs,
+  config,
   ...
 }:
 {
@@ -12,6 +13,10 @@
   home = {
     username = "${outputs.lib.username}";
     homeDirectory = "/home/${outputs.lib.username}";
+    sessionVariables = {
+      GOPATH = "${config.xdg.dataHome}/go";
+      npm_config_cache = "${config.xdg.cacheHome}/npm";
+    };
 
     packages = with pkgs; [
       (google-cloud-sdk.withExtraComponents [
