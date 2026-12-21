@@ -2,7 +2,6 @@
   pkgs,
   lib,
   config,
-  outputs,
   ...
 }:
 with lib;
@@ -17,7 +16,7 @@ in
     home.shell.enableZshIntegration = true;
 
     programs.zsh = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
 
       dotDir = "${config.xdg.configHome}/zsh";
 

@@ -14,7 +14,7 @@ in
   };
   config = mkIf cfg.enable {
     programs.rofi = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
 
       settings = {
         terminal = "${pkgs.ghostty}/bin/ghostty";

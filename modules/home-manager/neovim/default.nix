@@ -23,7 +23,7 @@ in
 
   config = lib.mkIf cfg.enable {
     programs.nixvim = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
       defaultEditor = true;
       enableMan = true;
 

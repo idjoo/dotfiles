@@ -16,7 +16,7 @@ in
     # selects it. Motion is vim-style out of the box (j/k, h/l, g/G, ctrl-f/b,
     # / to filter, : for commands); `e` edits in $EDITOR.
     programs.k9s = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
 
       # Forced: stylix sets a top-level `ui.skin`, which k9s's config schema
       # rejects. home-manager already selects the stylix skin as k9s.ui.skin.

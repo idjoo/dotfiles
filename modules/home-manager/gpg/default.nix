@@ -47,7 +47,7 @@ in
 
   config = mkIf cfg.enable {
     programs.gpg = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
       homedir = "${config.xdg.dataHome}/gnupg";
       mutableKeys = true;
       mutableTrust = true;
@@ -62,7 +62,7 @@ in
     ''}";
 
     services.gpg-agent = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
       enableSshSupport = false;
       pinentry = {
         package = if pkgs.stdenv.hostPlatform.isDarwin then pkgs.pinentry_mac else pkgs.pinentry-rofi;

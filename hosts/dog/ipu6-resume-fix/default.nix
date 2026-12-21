@@ -7,9 +7,9 @@
 
 stdenv.mkDerivation {
   pname = "ipu6-ljca-resume-fix";
-  version = kernel.version;
+  inherit (kernel) version;
 
-  src = kernel.src;
+  inherit (kernel) src;
 
   patches = [
     ./ljca-resume.patch

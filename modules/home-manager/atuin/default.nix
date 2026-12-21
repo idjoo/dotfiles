@@ -20,7 +20,7 @@ in
     sops.secrets."keys/atuin" = { };
 
     programs.atuin = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
 
       daemon = {
         enable = true;

@@ -13,7 +13,7 @@ in
   };
   config = mkIf cfg.enable {
     services.flameshot = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
 
       settings = {
         General = {

@@ -19,7 +19,7 @@ in
 
   config = mkIf cfg.enable {
     programs.nix-index-database.comma = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
     };
   };
 }

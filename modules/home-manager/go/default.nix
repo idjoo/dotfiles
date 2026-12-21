@@ -13,7 +13,7 @@ in
   };
   config = mkIf cfg.enable {
     programs.go = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
       env = {
         GOPATH = ".local/share/go";
         GOBIN = ".local/share/go/bin";

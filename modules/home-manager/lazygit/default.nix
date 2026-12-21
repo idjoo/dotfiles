@@ -13,7 +13,7 @@ in
   };
   config = mkIf cfg.enable {
     programs.lazygit = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
 
       settings = {
         customCommands = [

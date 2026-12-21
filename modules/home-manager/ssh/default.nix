@@ -26,10 +26,11 @@ in
       executable = true;
     };
 
-    programs.git.settings.core.sshCommand = lib.mkDefault "${config.home.homeDirectory}/.local/bin/git-ssh";
+    programs.git.settings.core.sshCommand =
+      lib.mkDefault "${config.home.homeDirectory}/.local/bin/git-ssh";
 
     programs.ssh = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
       enableDefaultConfig = false;
 
       settings = {

@@ -46,7 +46,7 @@ in
     home.packages = [ gw ];
 
     programs.git = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
 
       ignores = [
         ".direnv/"
@@ -62,7 +62,7 @@ in
       settings = {
         user = {
           name = "Adrianus Vian Habirowo";
-          email = cfg.email;
+          inherit (cfg) email;
         };
 
         init = {

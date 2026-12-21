@@ -2,7 +2,6 @@
   pkgs,
   lib,
   config,
-  inputs,
   ...
 }:
 with lib;
@@ -32,7 +31,7 @@ in
 
   config = mkIf cfg.enable {
     xsession.windowManager.herbstluftwm = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
       tags = [
         "1"
         "2"

@@ -13,7 +13,7 @@ in
   };
   config = mkIf cfg.enable {
     programs.direnv = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
 
       nix-direnv.enable = cfg.enable;
 

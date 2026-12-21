@@ -14,7 +14,7 @@ in
 
   config = mkIf cfg.enable {
     programs.zoxide = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
       options = [
         "--cmd"
         "cd"

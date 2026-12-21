@@ -17,7 +17,7 @@ in
     stylix.targets.firefox.enable = false;
 
     programs.firefox = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
 
       # Adopt the post-26.05 XDG default explicitly. Nothing to migrate: there
       # is no `~/.mozilla/firefox`, only home-manager's native-messaging-hosts,

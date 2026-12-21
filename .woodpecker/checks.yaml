@@ -1,0 +1,13 @@
+when:
+  - event: [push, pull_request, manual]
+
+steps:
+  - name: check
+    image: nixos/nix:2.31.2
+    environment:
+      NIX_CONFIG: |
+        experimental-features = nix-command flakes
+    commands:
+      - nix flake check --no-build --all-systems --no-update-lock-file
+      - system=$(nix eval --impure --raw --expr builtins.currentSystem)
+      - nix build --no-link --no-update-lock-file ".#checks.$system.formatting"

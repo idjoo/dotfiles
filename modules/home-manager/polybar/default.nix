@@ -115,7 +115,7 @@ in
     ];
 
     services.polybar = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
 
       # Backgrounded: the unit is Type=forking, so the start script must exit.
       script = "polybar main &";

@@ -13,7 +13,7 @@ in
   };
   config = mkIf cfg.enable {
     services.dunst = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
 
       settings = {
         global = {

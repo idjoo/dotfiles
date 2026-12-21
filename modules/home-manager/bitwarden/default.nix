@@ -37,12 +37,12 @@ in
     home.packages = [ pkgs.bitwarden-cli ];
 
     programs.rbw = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
       settings = {
-        email = cfg.email;
+        inherit (cfg) email;
         base_url = cfg.serverUrl;
         lock_timeout = cfg.lockTimeout;
-        pinentry = cfg.pinentry;
+        inherit (cfg) pinentry;
       };
     };
 

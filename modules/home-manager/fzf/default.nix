@@ -13,7 +13,7 @@ in
   };
   config = mkIf cfg.enable {
     programs.fzf = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
 
       colors = {
         bg = "#${config.lib.stylix.colors.base00}";

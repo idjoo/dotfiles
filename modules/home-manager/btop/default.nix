@@ -13,7 +13,7 @@ in
   };
   config = mkIf cfg.enable {
     programs.btop = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
       settings = {
         vim_keys = true;
       };

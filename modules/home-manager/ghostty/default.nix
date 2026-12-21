@@ -23,7 +23,7 @@ in
 
   config = mkIf cfg.enable {
     programs.ghostty = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
 
       package = mkIf pkgs.stdenv.hostPlatform.isDarwin null;
 

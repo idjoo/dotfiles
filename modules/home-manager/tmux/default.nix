@@ -14,7 +14,7 @@ in
   };
   config = mkIf cfg.enable {
     programs.tmux = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
 
       disableConfirmationPrompt = true;
       historyLimit = 999999999;

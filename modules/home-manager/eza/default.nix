@@ -13,7 +13,7 @@ in
   };
   config = mkIf cfg.enable {
     programs.eza = {
-      enable = cfg.enable;
+      inherit (cfg) enable;
 
       git = true;
       icons = "auto";
