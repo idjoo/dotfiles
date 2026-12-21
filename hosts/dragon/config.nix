@@ -39,7 +39,6 @@
     in
     {
       settings = {
-        trusted-users = [ "${outputs.lib.username}" ];
 
         substituters = [
           "https://cache.nixos.org"
@@ -258,9 +257,6 @@
       TasksMax = 512;
     };
   };
-
-  # Allow root login for nixos-anywhere initial deployment
-  users.users.root.openssh.authorizedKeys.keys = (import (rootPath + /keys.nix)).authorizedKeys;
 
   programs = {
     zsh.enable = true;

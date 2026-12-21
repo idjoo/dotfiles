@@ -2,7 +2,6 @@
   lib,
   config,
   inputs,
-  outputs,
   ...
 }:
 with lib;
@@ -21,8 +20,6 @@ in
       in
       {
         settings = {
-          trusted-users = [ "${outputs.lib.username}" ];
-
           substituters = [
             "https://cache.nixos.org"
             "https://nix-community.cachix.org"
@@ -47,9 +44,9 @@ in
         };
 
         gc = {
-          automatic = false;
-          dates = "weekly";
-          options = "--delete-older-than 7d";
+          automatic = mkDefault false;
+          dates = mkDefault "weekly";
+          options = mkDefault "--delete-older-than 7d";
         };
 
         channel.enable = false;
