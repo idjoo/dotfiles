@@ -48,7 +48,7 @@
     lazygit.enable = true;
     bitwarden = {
       enable = true;
-      pinentry = pkgs.pinentry-curses;
+      pinentry = pkgs.pinentry-tty;
     };
     neovim.enable = true;
     sops.enable = true;
