@@ -111,6 +111,10 @@
     };
   };
 
+  # glibc asks for transparent huge pages here, and they add up to 8 MiB to the collector's
+  # resident memory (idjo/oci-metrics#10). Disable them for this service only.
+  systemd.services.oci-metrics.serviceConfig.MemoryTHP = "disable";
+
   # Keep the newest 5 generations of the system and of the user's profiles, then collect.
   systemd.services.nix-gc.preStart =
     let
