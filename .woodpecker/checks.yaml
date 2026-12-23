@@ -3,7 +3,7 @@ when:
 
 steps:
   - name: check
-    image: nixos/nix:2.31.2
+    image: nixos/nix:2.36.1
     environment:
       NIX_CONFIG: |
         experimental-features = nix-command flakes
