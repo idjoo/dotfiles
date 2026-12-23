@@ -463,6 +463,28 @@
         "type": "github"
       }
     },
+    "oci-metrics": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798065133,
+        "narHash": "sha256-sI4nmrptI8Exspd55Vb9uIgg5wgn9Iq3SzBWn2Z3bGw=",
+        "ref": "integration/oci-metrics",
+        "rev": "315247e3b5f1ef88c169b342f4f7c056e624b4b4",
+        "revCount": 23,
+        "type": "git",
+        "url": "https://git.idjo.cc/idjo/oci-metrics"
+      },
+      "original": {
+        "ref": "integration/oci-metrics",
+        "rev": "315247e3b5f1ef88c169b342f4f7c056e624b4b4",
+        "type": "git",
+        "url": "https://git.idjo.cc/idjo/oci-metrics"
+      }
+    },
     "root": {
       "inputs": {
         "disko": "disko",
@@ -474,6 +496,7 @@
         "nixpkgs-stable": "nixpkgs-stable",
         "nixvim": "nixvim",
         "nur": "nur",
+        "oci-metrics": "oci-metrics",
         "sops-nix": "sops-nix",
         "stylix": "stylix",
         "treefmt-nix": "treefmt-nix"
