@@ -49,6 +49,12 @@
       url = "github:net-merge/net-merge";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Pinned to the candidate under test on Dragon (idjo/oci-metrics#10).
+    oci-metrics = {
+      url = "git+https://git.idjo.cc/idjo/oci-metrics?ref=integration/oci-metrics&rev=315247e3b5f1ef88c169b342f4f7c056e624b4b4";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
