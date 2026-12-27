@@ -50,9 +50,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Pinned to the candidate under test on Dragon (idjo/oci-metrics#10).
+    # Use the verified v0.1.0 release on Dragon.
     oci-metrics = {
-      url = "git+https://git.idjo.cc/idjo/oci-metrics?ref=integration/oci-metrics&rev=59790d663028042a9d03155e95a5a49b9f9337aa";
+      url = "git+https://git.idjo.cc/idjo/oci-metrics?ref=refs/tags/v0.1.0&rev=59790d663028042a9d03155e95a5a49b9f9337aa";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
