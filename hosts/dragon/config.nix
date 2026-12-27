@@ -1,5 +1,6 @@
 # Dragon - OCI ARM cloud VM configuration
 {
+  inputs,
   outputs,
   lib,
   config,
@@ -10,6 +11,7 @@
 {
   imports = [
     outputs.nixosModules
+    inputs.oci-metrics.nixosModules.default
     ./disko.nix
     ./stacks.nix
     (modulesPath + "/profiles/qemu-guest.nix")
@@ -74,6 +76,9 @@
 
   # services
   services = {
+    # Host metrics for OCI Monitoring. The infra repo owns the IAM policy and the alarms.
+    oci-metrics.enable = true;
+
     openssh = {
       enable = true;
       settings.X11Forwarding = true;
@@ -105,6 +110,10 @@
       };
     };
   };
+
+  # glibc asks for transparent huge pages here, and they add up to 8 MiB to the collector's
+  # resident memory (idjo/oci-metrics#10). Disable them for this service only.
+  systemd.services.oci-metrics.serviceConfig.MemoryTHP = "disable";
 
   # Keep the newest 5 generations of the system and of the user's profiles, then collect.
   systemd.services.nix-gc.preStart =
