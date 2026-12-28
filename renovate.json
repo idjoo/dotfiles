@@ -9,8 +9,7 @@
       "enabled": true,
       "schedule": [
         "before 6am on monday"
-      ],
-      "dependencyDashboardApproval": true
+      ]
     }
   },
   "ignorePaths": [
